@@ -54,6 +54,7 @@ flowchart LR
 
 ## Limits
 
+- Codex discovered the three unplanned defects, so its 3 out of 3 is built in. The fair reading is that the other gates missed defects that were really there, not that Codex would win on new changes.
 - 19 small changes and one codebase. The numbers describe these changes, not AI review in general.
 - The planted defects were written by an AI on request. Real mistakes are messier, as the three unplanned ones show.
 - The requests are unusually precise. Vague requests would make both the acceptance tests and the reviews weaker.
