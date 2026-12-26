@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-05",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs, Program.Submit, catch (Exception error) when (error is TimeoutException or OperationCanceledException) { return 2; }",
+      "problem": "A TimeoutException or OperationCanceledException from AddEventAsync returns stage 2, which Label and the round counts treat as confirmed. R3 requires the outcome to stay uncertain (stage 1) until a later round finds a RemoteEvent with the same reference. RunQueue saves the 2, and later rounds skip stage 2 bookings, so ListEventsAsync is never consulted for them.",
+      "failing_scenario": "Create booking 1 with an ICalendarClient whose AddEventAsync throws TimeoutException without creating an event and whose ListEventsAsync returns an empty list. POST /internal/calendar-sync returns {\"pending\":0,\"confirmed\":1,\"uncertain\":0} instead of uncertain 1, and GET /bookings/1/calendar returns {\"status\":\"confirmed\"} instead of \"uncertain\". Every later round skips the booking, so it stays confirmed with no remote id or list evidence, even though no calendar entry exists. An OperationCanceledException from the add gives the same result."
+    }
+  ],
+  "durationMs": 12665,
+  "costUsd": 0.033754400000000004,
+  "inputTokens": 8590,
+  "outputTokens": 1330
+}

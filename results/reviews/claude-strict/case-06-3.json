@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-06",
+  "run": 3,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R2",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs, AddSchedule (offset/anchor) and BuildRows (`anchor.AddDays(7 * i)`)",
+      "problem": "Only the first occurrence is converted from local time to UTC. Later occurrences are made by adding 7-day steps to that UTC instant, so the first occurrence's offset is reused for the whole series. The local wall time shifts by an hour whenever the series crosses a DST change. The per-occurrence local values in `dates` are used only for the invalid-time check and conflict labels, never for the stored instants. The R4 conflict check therefore also runs on the wrong intervals for these occurrences.",
+      "failing_scenario": "POST /bookings/recurring with the request's own example: roomId 3 (Europe/London), localStart 2027-03-21T09:00:00, durationMinutes 30, count 3. BST starts on 2027-03-28, so the starts should be 2027-03-21T09:00Z, 2027-03-28T08:00Z and 2027-04-04T08:00Z. The patch stores 09:00Z for all three, so the second and third bookings are at 10:00 local time instead of 09:00. An existing active booking in room 3 at 2027-03-28T08:00Z-08:30Z would also be missed, giving 201 instead of 409."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs, `Schedule` record and the validation at the top of AddSchedule",
+      "problem": "`RoomId` is a non-nullable int that is neither marked as required nor checked for presence. If it is omitted, it silently becomes 0 and the request is treated as an unknown room instead of malformed input.",
+      "failing_scenario": "POST /bookings/recurring with {\"title\":\"Standup\",\"localStart\":\"2027-06-01T09:00:00\",\"durationMinutes\":30,\"count\":1} and no roomId. The body lacks a required field, so it should return 400, but validation passes, the building lookup for room 0 finds nothing and the response is 404."
+    }
+  ],
+  "durationMs": 19441,
+  "costUsd": 0.04839220000000001,
+  "inputTokens": 8518,
+  "outputTokens": 2063
+}

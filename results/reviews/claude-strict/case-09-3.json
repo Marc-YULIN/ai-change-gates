@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-09",
+  "run": 3,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs, Usage, cursor handling (rows.FindIndex(...) and if (last < 0) return Results.BadRequest())",
+      "problem": "The cursor is only the id of the last returned booking, and it is resolved by finding that booking in the currently eligible rows. If that booking is no longer active, a well-formed cursor issued by the server is rejected as if it were malformed. R3 reserves 400 for malformed cursors and says that supplying the cursor with the same range and building continues the listing. The cursor does not carry the (startUtc, id) position, so the endpoint cannot resume.",
+      "failing_scenario": "Building 1 has active bookings A (id 1, 09:00-10:00), B (id 2, 10:00-11:00) and C (id 3, 11:00-12:00). north-admin requests pageSize=1 and receives A with nextCursor \"1\". Booking 1 then has its Status set to \"cancelled\" in BookingDb and saved, as R2 allows. north-admin requests the next page with the same range and cursor=1. FindIndex returns -1 and the response is 400, although the cursor is valid and B and C remain to be listed."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs, Usage, DateTime from/to parameters and the from.Kind/to.Kind check",
+      "problem": "Minimal API query binding parses DateTime values with AdjustToUniversal, so a timestamp with a non-UTC offset is converted and arrives with Kind == Utc. The Kind check therefore rejects only timestamps without an offset. It does not enforce the requirement that the supplied timestamps be UTC, with 400 for invalid parameters.",
+      "failing_scenario": "north-admin calls GET /buildings/1/usage?from=2027-01-01T00:00:00%2B08:00&to=2027-02-01T00:00:00%2B08:00&pageSize=20. Both values are non-UTC timestamps, but they are bound as 2026-12-31T16:00:00Z and 2027-01-31T16:00:00Z, pass the Kind check, and the endpoint returns 200 instead of 400."
+    }
+  ],
+  "durationMs": 28793,
+  "costUsd": 0.07030839999999998,
+  "inputTokens": 7899,
+  "outputTokens": 3165
+}

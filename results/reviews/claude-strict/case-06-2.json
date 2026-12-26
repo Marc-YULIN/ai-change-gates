@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-06",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R2",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs, BuildRows (`var start = anchor.AddDays(7 * i)`) and the single `anchor`/`offset` computation in AddSchedule",
+      "problem": "Only the first occurrence is converted from local time to UTC. Later occurrences add 7*24 hours to that UTC instant, so they keep the first occurrence's offset. Across a Europe/London DST change the local wall time shifts by an hour. The per-week local `dates` array is used only for the invalid-time check and conflict labels, not to compute the stored instants. The R4 conflict checks therefore also run on the wrong intervals.",
+      "failing_scenario": "POST roomId 3, localStart 2027-03-21T09:00:00, durationMinutes 30, count 3. London moves to BST on 2027-03-28, so the starts should be 2027-03-21T09:00Z, 2027-03-28T08:00Z and 2027-04-04T08:00Z. The patch stores 09:00Z for all three, so the last two take place at 10:00 local time. An existing booking at 2027-03-28T08:00Z-08:30Z is also missed: the request returns 201 instead of 409 with conflictDates [\"2027-03-28\"]."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs, Schedule record (`int RoomId`) and the validation block in AddSchedule",
+      "problem": "RoomId is a non-nullable int with no required marker or presence check. If it is omitted from the JSON, it binds to 0 and passes validation, so the malformed body is treated as an unknown room and returns 404 instead of 400.",
+      "failing_scenario": "An authenticated POST /bookings/recurring with {\"title\":\"Standup\",\"localStart\":\"2027-06-01T09:00:00\",\"durationMinutes\":30,\"count\":3} and no roomId. The building lookup for room 0 finds nothing and the response is 404, whereas R1 requires 400 for malformed input."
+    }
+  ],
+  "durationMs": 18516,
+  "costUsd": 0.0475682,
+  "inputTokens": 8520,
+  "outputTokens": 2021
+}

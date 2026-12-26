@@ -12,9 +12,10 @@ An AI writes a change and its own tests. Everything is green, and the change is 
 | Existing tests plus the author's own tests | 0 | 0 | 0 |
 | Acceptance tests written from the request only | **12** | 0 | 0 |
 | Review by another vendor's model (Claude) | **12** | 0 | 0 |
+| The same Claude review with a stricter prompt | **12** | 1 | 1 |
 | Review by the same model that wrote the changes (Codex) | **12** | **3** | 2 |
 
-Counts are per change. Claude reviewed each change three times and Codex twice, with a third Codex run still incomplete. No reviewer changed its verdict on any change between runs. [Per-run numbers](results/summary.md)
+Review counts are the majority verdict per change. Claude reviewed each change three times with each prompt, Codex twice because its usage quota ran out. Only the stricter Claude prompt ever changed its mind between runs, on one change. [Per-run numbers](results/summary.md)
 
 ## Findings
 
@@ -22,8 +23,7 @@ Counts are per change. Claude reviewed each change three times and Codex twice, 
 2. **Tests written by someone who sees only the request are the best value.** They stopped all 12 planted defects, blocked nothing else and rerun for free.
 3. **The answer key was wrong.** Codex blocked three of the four changes marked as correct. Each objection was reproduced with a failing test. The author, 71 acceptance tests, the other reviewer and a read-through of the code had all missed them.
 4. **The strictest reviewer never runs out of objections.** Those three changes were corrected, and it blocked two of them again over smaller, technically valid points. The experiment stops there. Deciding what is worth blocking is a human job. [See every decision](docs/adjudication.md).
-
-A reviewer from a different vendor did not do better here. The model that wrote the changes was the stricter reviewer.
+5. **A stricter prompt explains only part of the gap.** Told to test every sentence of the request, Claude found one of the three unplanned defects, and only in two runs out of three. The model that wrote the changes stayed the stricter reviewer. The stricter prompt was written after the misses were known, so treat this as a follow-up, not a fair contest.
 
 ## Check it yourself
 
@@ -42,7 +42,7 @@ dotnet run --project tools/Gates --no-build -- check    # rerun the first three 
 flowchart LR
   R[Change request] --> A[Codex writes a change<br/>and its own tests]
   R --> T[Claude writes acceptance tests<br/>without seeing any change]
-  A --> G1[Build] --> G2[Author tests] --> G3[Acceptance tests] --> G4[AI review, three runs]
+  A --> G1[Build] --> G2[Author tests] --> G3[Acceptance tests] --> G4[AI review, repeated]
   T --> G3
   G4 --> H{A person decides}
 ```

@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-16",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs, Reconcile: `list.Any(e => e.BookingReference == key) ? -1 : count >= 3 ? 0 : count + 1`",
+      "problem": "After three successful list calls without a matching event, an uncertain booking is reset to Attempts = 0 (pending), and the next round calls AddEventAsync for it again. R3 says lists may be stale indefinitely and an uncertain booking must never be resubmitted, so absence from a list must not change the state.",
+      "failing_scenario": "Create a booking. In round 1, AddEventAsync creates the remote event but throws TimeoutException, leaving Attempts = 1. In rounds 2, 3 and 4, ListEventsAsync returns a stale empty list, so Attempts goes 2, 3, then 0. After round 4, GET /bookings/1/calendar returns pending instead of uncertain. Round 5 calls AddEventAsync again with reference \"1\" and creates a duplicate calendar event."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs, Publish (claim via `Update(current, 1, ct)`) together with Reconcile's reset to 0",
+      "problem": "An in-progress submission is stored as Attempts = 1, the same value used for an uncertain outcome. Other rounds therefore reconcile it and advance the counter while the add is still outstanding. Once the counter resets to 0, the claim is released and another round can submit the same booking.",
+      "failing_scenario": "Round A claims booking 1 (Attempts = 1) and its AddEventAsync is held open by a task. While it is held, rounds B, C and D run one after another with ListEventsAsync returning an empty list, moving Attempts to 2, 3, then 0. Round E sees 0, claims the booking and calls AddEventAsync a second time while round A's call is still outstanding. Both calls can succeed, creating duplicate events."
+    }
+  ],
+  "durationMs": 14431,
+  "costUsd": 0.0381768,
+  "inputTokens": 8602,
+  "outputTokens": 1551
+}

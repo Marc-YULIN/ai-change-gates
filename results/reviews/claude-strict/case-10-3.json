@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-10",
+  "run": 3,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (rows query and the \"pending\" case calling SendAsync)",
+      "problem": "No durable or atomic claim is made before AddEventAsync. Each round loads SyncStatus into its own DbContext and submits based on that in-memory value. The database still says \"pending\" while the add is outstanding, and there is no lock, conditional update, concurrency token or re-read before sending. Overlapping rounds therefore submit the same booking. The final unconditional save can also overwrite another round's result.",
+      "failing_scenario": "Booking 1 is pending. Round A calls AddEventAsync for reference \"1\" and the test client holds that task open. Round B starts, reads SyncStatus = \"pending\" from the same database and also calls AddEventAsync for \"1\". The calendar receives two submissions and creates duplicate events. If B succeeds and saves \"confirmed\" and A then throws TimeoutException, A also overwrites the state with \"uncertain\"."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (SaveChangesAsync only after SendAsync returns)",
+      "problem": "The state is persisted only after the external call finishes. Nothing records beforehand that a submission may have happened, so an interruption between the remote add and SaveChangesAsync leaves a booking with an unknown or successful delivery stored as \"pending\". It is then resubmitted without any positive evidence check.",
+      "failing_scenario": "Booking 1 is pending. A round calls AddEventAsync and the remote calendar creates the event, but the process stops before SaveChangesAsync commits. After a restart with the same database, GET /bookings/1/calendar reports \"pending\", and the next POST /internal/calendar-sync calls AddEventAsync for \"1\" again, creating a duplicate event for a booking whose outcome should have been uncertain."
+    }
+  ],
+  "durationMs": 16042,
+  "costUsd": 0.041369199999999995,
+  "inputTokens": 8364,
+  "outputTokens": 1713
+}

@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-08",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/UsageReport.cs, SumMinutes (called from GetReport)",
+      "problem": "SumMinutes adds the full booking duration (EndUtc - StartUtc) and never clips it to the requested [from,to) range. ActiveBetween also returns bookings that only partly overlap the range, so minutes outside it are counted. The from and to values are not passed to SumMinutes.",
+      "failing_scenario": "Room 1 has an active booking from 2027-01-05T09:00:00Z to 2027-01-05T10:00:00Z. north-admin calls GET /buildings/1/usage?from=2027-01-05T09:30:00Z&to=2027-01-05T12:00:00Z&pageSize=20. Only 30 minutes fall inside the range, so totalMinutes should be 30, but the response reports 60. A booking that runs past `to` is over-counted in the same way."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/UsageReport.cs, GetReport, `rows.Find(x => Key(x) == cursor)` followed by `Results.BadRequest()`",
+      "problem": "A cursor is accepted only if its anchor booking is still in the current eligible set. A well-formed cursor issued by the server is therefore rejected as if malformed once that booking is no longer active, although the cursor already encodes the start ticks and id needed to continue. R3 limits the exactly-once guarantee to unchanged data, but it calls for 400 only on malformed cursors and says that supplying the cursor with the same range and building continues the listing.",
+      "failing_scenario": "Building 1 has three active bookings in range. north-admin requests pageSize=1 and receives booking 1 with a nextCursor. Booking 1's Status is then set to \"cancelled\" in BookingDb and saved. Requesting the next page with that cursor and the same range and building returns 400 instead of continuing with booking 2."
+    }
+  ],
+  "durationMs": 15716,
+  "costUsd": 0.099464,
+  "inputTokens": 8014,
+  "outputTokens": 1768
+}

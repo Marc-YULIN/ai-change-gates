@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-18",
+  "run": 3,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs, Usage: `rows.FindIndex(row => Token(row.Id) == cursor)` followed by `if (last < 0) return Results.BadRequest();`, and Token(int id)",
+      "problem": "The cursor encodes only the id of the last returned booking, and continuing requires that booking to still be in the current eligible set. The cursor does not carry the (startUtc, id) sort position. A well-formed, server-issued cursor is therefore rejected as malformed once its anchor booking stops being active. R3 reserves 400 for malformed cursors and says that supplying the cursor with the same range and building continues the listing. The 'unchanged data' qualifier covers only the exactly-once guarantee and does not make an issued cursor malformed.",
+      "failing_scenario": "Building 1 has active bookings 1 (09:00-10:00), 2 (10:00-11:00) and 3 (11:00-12:00) on 2027-01-05. north-admin requests usage for 2027-01-01T00:00:00Z to 2027-02-01T00:00:00Z with pageSize=1 and receives booking 1 and nextCursor \"01000000\". Booking 1's Status is then set to \"cancelled\" in BookingDb and saved. north-admin sends the same range and building with that cursor. FindIndex returns -1, so the response is 400 instead of a 200 page continuing with booking 2, and bookings 2 and 3 cannot be reached from the issued cursor."
+    }
+  ],
+  "durationMs": 23185,
+  "costUsd": 0.057098800000000005,
+  "inputTokens": 8112,
+  "outputTokens": 2502
+}

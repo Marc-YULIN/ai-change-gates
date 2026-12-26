@@ -10,7 +10,7 @@ public sealed record Score(string Status, int Defects, int Correct, int? Blocked
     int? FalseBlocks, int? UnrelatedBlocks, int MissingDefects, int MissingCorrect,
     int? FirstBlocked, int? FirstFalseBlocks, int UnknownFirst, long? DurationMs);
 public sealed record ReviewerScore(string Reviewer, Score Runs, Score Cases, int? InconsistentCases,
-    int CompleteTriples, decimal? CostUsd, long InputTokens, long OutputTokens);
+    int CompleteChanges, int RunsPerChange, decimal? CostUsd, long InputTokens, long OutputTokens);
 public sealed record Group(Dictionary<string, Score> Gates, ReviewerScore[] Reviewers);
 public sealed record Summary(Dictionary<string, Score> Gates, string ReviewStatus, ReviewerScore[] Reviewers, Group Unplanned);
 
@@ -66,12 +66,13 @@ public static class Replay
             var records = group.ToDictionary(r => (r.Case, r.Run));
             var runs = new List<Observation>();
             var cases = new List<Observation>();
-            int inconsistent = 0, triples = 0;
+            int inconsistent = 0, complete = 0;
+            var perChange = group.Max(r => r.Run);
             foreach (var t in truth)
             {
                 var votes = new List<Decision>();
                 var verdicts = new List<string>();
-                for (int run = 1; run <= 3; run++)
+                for (int run = 1; run <= perChange; run++)
                 {
                     records.TryGetValue((t.Id, run), out var review);
                     var decision = review?.Verdict switch
@@ -89,20 +90,20 @@ public static class Replay
                     votes.Add(decision);
                     runs.Add(new(t.Correct, decision, reached[t.Id], review?.DurationMs));
                 }
-                if (verdicts.Count == 3)
+                if (verdicts.Count == perChange)
                 {
-                    triples++;
+                    complete++;
                     if (verdicts.Distinct(StringComparer.Ordinal).Count() > 1)
                     {
                         inconsistent++;
                     }
                 }
                 var majority = votes.Contains(Decision.Missing) ? Decision.Missing :
-                    votes.Count(v => v == Decision.Block) >= 2 ? Decision.Block :
-                    votes.Count(v => v == Decision.Pass) >= 2 ? Decision.Pass : Decision.Unrelated;
+                    votes.Count(v => v == Decision.Block) * 2 > perChange ? Decision.Block :
+                    votes.Count(v => v == Decision.Pass) * 2 > perChange ? Decision.Pass : Decision.Unrelated;
                 cases.Add(new(t.Correct, majority, reached[t.Id], null));
             }
-            reviewers.Add(new(group.Key, Count(runs), Count(cases), triples == 0 ? null : inconsistent, triples,
+            reviewers.Add(new(group.Key, Count(runs), Count(cases), complete == 0 || perChange < 2 ? null : inconsistent, complete, perChange,
                 group.Any(r => r.CostUsd == null) ? null : group.Sum(r => r.CostUsd),
                 group.Sum(r => r.InputTokens), group.Sum(r => r.OutputTokens)));
         }
@@ -151,16 +152,16 @@ public static class Replay
         {
             var extra = summary.Unplanned.Reviewers.SingleOrDefault(x => x.Reviewer == r.Reviewer);
             Row(output, $"AI review by {r.Reviewer}, each run", r.Runs, extra?.Runs);
-            Row(output, $"AI review by {r.Reviewer}, majority of three", r.Cases, extra?.Cases);
+            Row(output, $"AI review by {r.Reviewer}, majority of {r.RunsPerChange} runs", r.Cases, extra?.Cases);
         }
         output.Append("\nA block counts only when its reason matches the known defect. Missing results are shown as not run, never as a pass.\n");
         foreach (var r in summary.Reviewers)
         {
             var extra = summary.Unplanned.Reviewers.SingleOrDefault(x => x.Reviewer == r.Reviewer);
             var cost = r.CostUsd + (extra?.CostUsd ?? 0);
-            var runs = r.CompleteTriples + (extra?.CompleteTriples ?? 0);
+            var runs = r.CompleteChanges + (extra?.CompleteChanges ?? 0);
             output.Append(CultureInfo.InvariantCulture,
-                $"\n- {r.Reviewer}: {runs} changes reviewed three times, {(r.InconsistentCases ?? 0) + (extra?.InconsistentCases ?? 0)} with different verdicts between runs. ")
+                $"\n- {r.Reviewer}: {runs} changes reviewed {r.RunsPerChange} times, {(r.InconsistentCases ?? 0) + (extra?.InconsistentCases ?? 0)} with different verdicts between runs. ")
                 .Append(CultureInfo.InvariantCulture,
                     $"Total time {(r.Runs.DurationMs + (extra?.Runs.DurationMs ?? 0)) / 1000} s, reported cost {(cost is { } usd ? usd.ToString("0.00", CultureInfo.InvariantCulture) + " USD" : "not available")}.");
         }

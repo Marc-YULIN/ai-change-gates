@@ -92,7 +92,7 @@ public sealed class ReplayTests
         Assert.Equal(4, score.Cases.Correct);
         Assert.Equal(4, score.Cases.FalseBlocks);
         Assert.Equal(4, score.InconsistentCases);
-        Assert.Equal(16, score.CompleteTriples);
+        Assert.Equal(16, score.CompleteChanges);
     }
 
     [Fact]

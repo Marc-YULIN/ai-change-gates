@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-18",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs, Usage: `rows.FindIndex(row => Token(row.Id) == cursor)` followed by `if (last < 0) return Results.BadRequest();`",
+      "problem": "The cursor encodes only the id of the last returned booking, and it is resolved by finding that booking in the currently eligible rows. If that booking is no longer eligible, a well-formed, server-issued cursor supplied with the same building and range is rejected with 400 as if it were malformed. R3 says supplying the cursor with the same range and building continues the listing, and reserves 400 for malformed cursors. The 'unchanged data' qualifier covers only the exactly-once traversal guarantee. It does not permit rejecting a valid cursor. Encoding the (startUtc, id) position and seeking past it would avoid this.",
+      "failing_scenario": "Building 1 has active bookings A (id 1, 09:00-10:00), B (id 2, 10:00-11:00) and C (id 3, 11:00-12:00) in room 1 on 2027-01-05. north-admin calls GET /buildings/1/usage?from=2027-01-01T00:00:00Z&to=2027-02-01T00:00:00Z&pageSize=1 and receives A with nextCursor \"01000000\". A's Status is then set to \"cancelled\" in BookingDb and saved. north-admin repeats the request with the same building and range and cursor=01000000. A is no longer in rows, so FindIndex returns -1 and the response is 400. The expected response is 200 with B, a nextCursor for C, and totalMinutes 120."
+    }
+  ],
+  "durationMs": 26037,
+  "costUsd": 0.12196000000000001,
+  "inputTokens": 8111,
+  "outputTokens": 2854
+}

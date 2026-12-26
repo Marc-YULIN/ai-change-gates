@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-16",
+  "run": 3,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs, Reconcile: `list.Any(e => e.BookingReference == key) ? -1 : count >= 3 ? 0 : count + 1`",
+      "problem": "An uncertain booking is reset to 0 (pending) once three reconciliation lists have not contained its reference. R3 says lists may be stale indefinitely and that an uncertain booking must never be resubmitted, so absence from a list is not evidence that the add failed. The reset makes the booking eligible for AddEventAsync again and can create a duplicate calendar event.",
+      "failing_scenario": "Create one booking. In round 1, AddEventAsync records the event remotely but throws TimeoutException, leaving Attempts=1. ListEventsAsync keeps returning a stale empty snapshot. Rounds 2 and 3 move Attempts to 2 and then 3, and round 4 sets it to 0, so the booking is reported as pending. Round 5 calls AddEventAsync again for the same booking, producing a second submission and a duplicate event."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs, Publish claim `Update(current, 1, ct)` combined with the Reconcile reset to 0",
+      "problem": "An add still in progress is stored as Attempts=1, the same state as an uncertain outcome. Concurrent rounds therefore reconcile it, increment the counter and eventually reset it to 0 while the original call is still outstanding. This releases the claim and lets another round submit the same booking.",
+      "failing_scenario": "Round A claims a booking (Attempts=1) and its AddEventAsync is held open by a task. While it is held, three more sync rounds run with ListEventsAsync returning an empty list, moving Attempts 1 to 2, 2 to 3 and 3 to 0. A fourth overlapping round sees 0, claims the booking and calls AddEventAsync a second time while round A's call is still outstanding."
+    }
+  ],
+  "durationMs": 16131,
+  "costUsd": 0.0408928,
+  "inputTokens": 8604,
+  "outputTokens": 1686
+}

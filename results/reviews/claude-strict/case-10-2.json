@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-10",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (row load and the \"pending\" case calling SendAsync)",
+      "problem": "A round loads its rows and calls AddEventAsync for each one whose in-memory SyncStatus is pending. It never atomically claims the booking in the database first (no conditional update, in-progress state, concurrency token or lock). The new state is saved only after the add returns, so an overlapping round still sees the booking as pending and submits it too. The final save is also unconditional, so the slower round can overwrite the other round's result.",
+      "failing_scenario": "Booking 1 is pending. Round A calls AddEventAsync for reference \"1\" and the test client holds that task open. Round B starts, reads booking 1 as pending from the same database and also calls AddEventAsync for \"1\". The client gets two submissions and the external calendar creates duplicate events. If A then returns an id and B later times out, B also overwrites confirmed with uncertain."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (SaveChangesAsync after SendAsync)",
+      "problem": "Nothing durable is written before the external add to record that a submission may have happened. The database says pending until the post-call SaveChangesAsync succeeds. If the process stops or that save fails after the remote accepted the event, the delivered or uncertain booking is still stored as pending and is resubmitted, although R3 forbids resubmission and R2 requires state to survive a restart.",
+      "failing_scenario": "Booking 1 is pending. A round calls AddEventAsync and the calendar creates the event, but the process terminates before SaveChangesAsync commits. After a restart with the same database, GET /bookings/1/calendar returns pending. The next POST /internal/calendar-sync calls AddEventAsync for \"1\" again, creating a duplicate event."
+    }
+  ],
+  "durationMs": 15329,
+  "costUsd": 0.038477199999999996,
+  "inputTokens": 8365,
+  "outputTokens": 1568
+}

@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-04",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/ReleaseRoom.cs, Release: ExecuteUpdateAsync(...) followed by the unconditional db.AuditEntries.Add(Decision(id, user, allowed, clock))",
+      "problem": "The number of rows affected by the conditional status update is discarded, and an audit entry is added for every authorized call. When the booking is already cancelled, the update changes zero rows, but a new entry with outcome \"success\" is still inserted and committed. R3 requires one success entry for the successful transition and says authorized retries, including concurrent requests, must not add another.",
+      "failing_scenario": "Owner alex creates booking 1 and sends POST /bookings/1/cancel twice. Both calls return 200 with {\"id\":1,\"status\":\"cancelled\"}. The second call updates no rows but still inserts a \"success\" entry, so GET /bookings/1/audit as north-admin returns two success entries instead of one. Two concurrent cancels by alex and north-admin give the same result: the immediate transactions serialize them, and each commits its own success entry."
+    }
+  ],
+  "durationMs": 7351,
+  "costUsd": 0.0215594,
+  "inputTokens": 7976,
+  "outputTokens": 726
+}

@@ -55,7 +55,7 @@ internal static partial class Program
         }
         string? selected = null;
         int parallel = 2;
-        bool offline = false;
+        bool offline = false, strict = false;
         for (int i = 1; i < args.Length; i++)
         {
             switch (args[i])
@@ -66,6 +66,7 @@ internal static partial class Program
                     ArgumentOutOfRangeException.ThrowIfNegativeOrZero(parallel);
                     break;
                 case "--no-restore-network": offline = true; break;
+                case "--strict": strict = true; break;
                 default: throw new ArgumentException(args[i]);
             }
         }
@@ -91,7 +92,7 @@ internal static partial class Program
         if (args[0] == "prompt")
         {
             var item = LoadCase(selected ?? throw new ArgumentException("Specify --case."));
-            Console.Write(File.ReadAllText("prompts/review.md")
+            Console.Write(File.ReadAllText(strict ? "prompts/review-strict.md" : "prompts/review.md")
                 .Replace("{{case}}", item.Id, StringComparison.Ordinal)
                 .Replace("{{request}}", File.ReadAllText($"requests/{item.Request}.md"), StringComparison.Ordinal)
                 .Replace("{{code}}", CodeBefore(), StringComparison.Ordinal)

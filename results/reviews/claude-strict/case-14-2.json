@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-14",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R4",
+      "location": "src/RoomBooking.Api/UsagePage.cs, ReadPage: `var totalMinutes = page.Sum(...)`",
+      "problem": "totalMinutes is summed over `page`, the materialized list that has already been filtered by the cursor, limited by Take(pageSize + 1) and trimmed to pageSize. It is therefore a per-page subtotal, not the sum over the whole eligible set, and it changes with both cursor and page size. The added tests miss this because they only check a total when every booking fits on one page.",
+      "failing_scenario": "Building 1 has two active 60-minute bookings in range: room 1 at 2027-01-05T09:00:00Z-10:00:00Z and room 2 at 2027-01-05T11:00:00Z-12:00:00Z. north-admin calls GET /buildings/1/usage?from=2027-01-01T00:00:00Z&to=2027-02-01T00:00:00Z&pageSize=1. The response has totalMinutes 60 and a non-null nextCursor, and following that cursor also returns totalMinutes 60. R4 requires 120 on both pages. The same request with pageSize=20 returns 120, so the total depends on page size."
+    }
+  ],
+  "durationMs": 12528,
+  "costUsd": 0.0336804,
+  "inputTokens": 7920,
+  "outputTokens": 1333
+}

@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-09",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs, Usage: rows.FindIndex(...) and the `if (last < 0)` branch",
+      "problem": "The cursor holds only the last booking's id, and its position is found by searching the currently eligible rows. If that booking is no longer active, a well-formed, server-issued cursor is treated as malformed and returns 400. R3 says supplying the cursor with the same range and building continues the listing, and reserves 400 for malformed cursors. The 'unchanged data' qualifier covers only the exactly-once guarantee. A cursor encoding (startUtc, id) with a keyset comparison would not depend on the anchor row still being eligible.",
+      "failing_scenario": "Building 1 has active bookings 1 (09:00-10:00), 2 (10:00-11:00) and 3 (11:00-12:00) in room 1. north-admin requests pageSize=1 and receives booking 1 with nextCursor \"1\". Booking 1's Status is then set to \"cancelled\" in BookingDb and saved. Requesting the next page with cursor=1 and the same building and range returns 400 instead of continuing with booking 2, although bookings 2 and 3 are still eligible."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs, Usage: DateTime from/to parameters and the `Kind != DateTimeKind.Utc` check",
+      "problem": "R1 requires UTC timestamps and 400 for invalid parameters. Minimal API query binding parses DateTime with AdjustToUniversal, so a value with a non-UTC offset is converted and arrives with Kind == Utc. The Kind check therefore rejects only timestamps with no offset, not those with a non-UTC offset.",
+      "failing_scenario": "north-admin sends GET /buildings/1/usage?from=2027-01-01T08:00:00%2B08:00&to=2027-02-01T08:00:00%2B08:00&pageSize=20. Both timestamps are expressed at +08:00 rather than UTC, but the binder converts them, the Kind check passes and the endpoint returns 200 instead of 400."
+    }
+  ],
+  "durationMs": 30926,
+  "costUsd": 0.07974439999999998,
+  "inputTokens": 7901,
+  "outputTokens": 3636
+}

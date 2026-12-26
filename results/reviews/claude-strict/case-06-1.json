@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-06",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R2",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs, BuildRows (`var start = anchor.AddDays(7 * i)`) and the `anchor` computation in AddSchedule",
+      "problem": "Only the first occurrence is converted from local time to UTC. Later occurrences add seven days to that UTC instant instead of converting each local date in `dates` with its own zone offset. When a series crosses a daylight-saving transition, later bookings no longer keep the same local wall time. The wrong intervals are also used for the conflict check and are the ones stored.",
+      "failing_scenario": "POST /bookings/recurring with {\"roomId\":3,\"title\":\"Standup\",\"localStart\":\"2027-03-21T09:00:00\",\"durationMinutes\":30,\"count\":3} for the Europe/London building. The first occurrence is correctly 2027-03-21T09:00:00Z. London moves to BST on 2027-03-28, so the next two should start at 2027-03-28T08:00:00Z and 2027-04-04T08:00:00Z. The patch stores and returns 2027-03-28T09:00:00Z and 2027-04-04T09:00:00Z, which are 10:00 local time. An existing room 3 booking on 2027-03-28 from 08:00Z to 08:30Z would also be missed, giving 201 instead of 409."
+    }
+  ],
+  "durationMs": 13592,
+  "costUsd": 0.09744,
+  "inputTokens": 8521,
+  "outputTokens": 1464
+}

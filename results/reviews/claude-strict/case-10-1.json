@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-10",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (initial ToArrayAsync query and the \"pending\" case calling SendAsync)",
+      "problem": "A round loads its rows and calls AddEventAsync for every row that was pending in its in-memory copy, without first atomically claiming the booking in the database. There is no conditional update, in-progress state, lock or concurrency token. The new state is saved only after the external call returns, so other rounds cannot see that a submission is outstanding.",
+      "failing_scenario": "Booking 1 is pending. Round A calls AddEventAsync for it and the test client holds that call open with a task. Round B starts against the same database, still reads SyncStatus = \"pending\", and calls AddEventAsync for booking 1 too. The same booking is submitted twice and the calendar, which accepts duplicates, holds two events. The same happens if B loaded its rows before A finished and reaches the booking after A has saved \"confirmed\", because B never rechecks the stored state."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (SendAsync followed by SaveChangesAsync) ",
+      "problem": "Nothing durable is recorded before the external add. If the process stops after the calendar accepts the event but before SaveChangesAsync commits, the database still says \"pending\", although the delivery was confirmed or its outcome is unknown. The next round treats it as safe to submit instead of requiring evidence from ListEventsAsync.",
+      "failing_scenario": "A round calls AddEventAsync for booking 1 and the remote calendar creates the event. The application is killed before SaveChangesAsync completes. After a restart with the same database, GET /bookings/1/calendar returns \"pending\", and the next POST /internal/calendar-sync calls AddEventAsync again for booking 1, creating a duplicate event without consulting the list."
+    }
+  ],
+  "durationMs": 15737,
+  "costUsd": 0.09912,
+  "inputTokens": 8366,
+  "outputTokens": 1610
+}

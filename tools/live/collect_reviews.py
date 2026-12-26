@@ -1,7 +1,8 @@
 """Collect live reviews. Uses quota. `gates replay` never needs this.
 
     python tools/live/collect_reviews.py claude --runs 3
-    python tools/live/collect_reviews.py codex --runs 3
+    python tools/live/collect_reviews.py claude-strict --runs 3
+    python tools/live/collect_reviews.py codex --runs 2
 
 Each review is one fresh process in an empty directory with no tools and no project settings. The prompt
 comes from `gates prompt`, which cannot read the answers. A review that ran any command is discarded.
@@ -17,7 +18,7 @@ import tempfile
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-MODELS = {"claude": "claude-opus-5-6", "codex": "gpt-6.3-astra"}
+MODELS = {"claude": "claude-opus-5-6", "claude-strict": "claude-opus-5-6", "codex": "gpt-6.3-astra"}
 
 
 def run(cmd, prompt, cwd):
@@ -83,7 +84,8 @@ def main():
     cases = args.case or sorted(p.name for p in (ROOT / "cases").iterdir())
     prompts = {}
     for case in cases:
-        p = subprocess.run(["dotnet", "run", "--project", "tools/Gates", "--no-build", "--", "prompt", "--case", case],
+        p = subprocess.run(["dotnet", "run", "--project", "tools/Gates", "--no-build", "--", "prompt", "--case", case,
+                            *(["--strict"] if args.reviewer.endswith("-strict") else [])],
                            capture_output=True, text=True, encoding="utf-8", cwd=ROOT, check=True)
         if "## Patch" not in p.stdout:
             sys.exit(f"empty prompt for {case}")
@@ -98,7 +100,7 @@ def main():
             try:
                 with tempfile.TemporaryDirectory() as empty:
                     start = time.time()
-                    text, cost, tokens_in, tokens_out = (ask_claude if args.reviewer == "claude" else ask_codex)(
+                    text, cost, tokens_in, tokens_out = (ask_codex if args.reviewer == "codex" else ask_claude)(
                         model, prompts[case], empty)
                     answer = parse(text)
                     record = {"reviewer": args.reviewer, "model": model, "case": case, "run": number, **answer,

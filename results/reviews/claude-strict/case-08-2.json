@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude-strict",
+  "model": "claude-opus-5-6",
+  "case": "case-08",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/UsageReport.cs, SumMinutes (called from GetReport)",
+      "problem": "SumMinutes adds the full booking duration (EndUtc - StartUtc) and never clips it to the requested [from,to) range. ActiveBetween also returns bookings that only partly overlap the range, so minutes outside the range are counted. The method does not receive from or to, so it cannot clip. The added tests only use bookings that lie fully inside the range, so they do not catch this.",
+      "failing_scenario": "Create an active booking in room 1 from 2027-01-05T09:00:00Z to 2027-01-05T10:00:00Z. As north-admin, call GET /buildings/1/usage?from=2027-01-05T09:30:00Z&to=2027-01-05T12:00:00Z&pageSize=20. Only 30 minutes fall inside the range, so totalMinutes should be 30, but the patch returns 60. A booking that runs past `to` is overcounted in the same way."
+    }
+  ],
+  "durationMs": 13974,
+  "costUsd": 0.0366752,
+  "inputTokens": 8016,
+  "outputTokens": 1481
+}
