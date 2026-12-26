@@ -1,0 +1,25 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-18",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs:55-64 (TryUtc)",
+      "problem": "DateTime.TryParse accepts time-only values and supplies the current date, allowing incomplete UTC timestamps to pass validation.",
+      "failing_scenario": "An authenticated north-admin requests /buildings/1/usage?from=09:00:00Z&to=10:00:00Z&pageSize=20. Both values are missing dates, but the endpoint returns 200 instead of 400."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs:58 (TryUtc)",
+      "problem": "The literal Z suffix check rejects valid UTC timestamps expressed with an explicit zero offset.",
+      "failing_scenario": "An authenticated north-admin requests /buildings/1/usage?from=2027-01-01T00:00:00%2B00:00&to=2027-02-01T00:00:00%2B00:00&pageSize=20. Both timestamps are UTC, but the endpoint returns 400 instead of 200."
+    }
+  ],
+  "durationMs": 20759,
+  "costUsd": null,
+  "inputTokens": 24565,
+  "outputTokens": 421
+}

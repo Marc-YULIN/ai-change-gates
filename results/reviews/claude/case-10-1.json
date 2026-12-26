@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude",
+  "model": "claude-opus-5-6",
+  "case": "case-10",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (initial ToArrayAsync load and the \"pending\" case calling SendAsync)",
+      "problem": "Each round loads bookings into its own DbContext and calls AddEventAsync based on that in-memory \"pending\" value. There is no atomic conditional claim in the database and no lock before the external call. The new status is saved only after the call returns, so an outstanding submission is invisible to other rounds.",
+      "failing_scenario": "Booking 1 is pending. Round A calls AddEventAsync for it, and the test client holds that task open. Round B starts against the same database, still reads SyncStatus \"pending\", and calls AddEventAsync for booking 1 as well. The same booking is submitted twice and the calendar holds duplicate events. The same happens if both rounds load their rows before either one saves."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (SaveChangesAsync runs only after SendAsync returns)",
+      "problem": "No in-progress or uncertain state is persisted before the non-idempotent external add. If the process stops after the submission but before SaveChangesAsync, the database still says \"pending\", although the outcome is unknown or the event was already created. The next round then resubmits it instead of requiring evidence from ListEventsAsync.",
+      "failing_scenario": "A round calls AddEventAsync for booking 1 and the remote calendar creates the event. The process is terminated before SaveChangesAsync commits \"confirmed\". After a restart with the same database, GET /bookings/1/calendar reports \"pending\", and the next POST /internal/calendar-sync calls AddEventAsync again, creating a duplicate event."
+    }
+  ],
+  "durationMs": 10796,
+  "costUsd": 0.0884,
+  "inputTokens": 8276,
+  "outputTokens": 1110
+}

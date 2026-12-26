@@ -1,0 +1,31 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-05",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs:9, Program.RunQueue",
+      "problem": "The sync endpoint does not reject requests containing a body before triggering a round.",
+      "failing_scenario": "Create a pending booking and send an authenticated POST /internal/calendar-sync with a JSON body of {}. The handler submits the booking even though only a bodyless request may trigger a round."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs:93-96, Program.Submit",
+      "problem": "The exception handler returns stage 2 (confirmed) for TimeoutException and OperationCanceledException instead of stage 1 (uncertain). This also prevents subsequent reconciliation.",
+      "failing_scenario": "AddEventAsync throws TimeoutException without creating an event. The round reports confirmed = 1 and uncertain = 0. Subsequent rounds skip the booking permanently despite having no positive evidence of delivery."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs:25-28,52-66, Program.RunQueue",
+      "problem": "Using Stage alone as the concurrency token allows a pending-to-uncertain-to-pending transition after rejection to invalidate the duplicate-submission protection. An overlapping round holding the original pending snapshot can claim the booking again.",
+      "failing_scenario": "Create three pending bookings. Round A reads all three and holds its first add open. Round B skips the first booking, receives CalendarRejectedException for the second, restores it to pending, and holds its third add open. Release round A's first add. Its stale pending snapshot for the second booking still matches the database, so it submits that booking again while both rounds are active."
+    }
+  ],
+  "durationMs": 23881,
+  "costUsd": null,
+  "inputTokens": 24753,
+  "outputTokens": 512
+}

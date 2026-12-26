@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build AiChangeGates.slnx -c Release
+      - run: dotnet test tests/RoomBooking.Tests -c Release --no-build
+      - run: dotnet test tests/Gates.Tests -c Release --no-build
+      - name: Published summary matches the archived evidence
+        run: |
+          dotnet run --project tools/Gates -c Release --no-build -- replay
+          git diff --exit-code
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build AiChangeGates.slnx
+      - name: Every defect is reproducible and every correct change passes
+        run: dotnet run --project tools/Gates --no-build -- verify
+      - name: Rerun the deterministic gates and compare decisions
+        run: |
+          cp results/checks.json "$RUNNER_TEMP/archived.json"
+          dotnet run --project tools/Gates --no-build -- check
+          python3 tools/live/same_decisions.py "$RUNNER_TEMP/archived.json" results/checks.json

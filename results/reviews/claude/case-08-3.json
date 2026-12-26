@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude",
+  "model": "claude-opus-5-6",
+  "case": "case-08",
+  "run": 3,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/UsageReport.cs, SumMinutes (called from GetReport)",
+      "problem": "SumMinutes adds each booking's full duration (EndUtc - StartUtc) and never clips it to the requested [from,to) range. ActiveBetween returns any booking that intersects the range, so bookings crossing either boundary contribute minutes outside it and totalMinutes is overstated.",
+      "failing_scenario": "Room 1 has one active booking from 2027-01-05T09:00:00Z to 2027-01-05T10:00:00Z. north-admin requests GET /buildings/1/usage?from=2027-01-05T09:30:00Z&to=2027-01-05T12:00:00Z&pageSize=20. Only 30 minutes fall inside the range, so totalMinutes should be 30, but the endpoint returns 60."
+    }
+  ],
+  "durationMs": 8430,
+  "costUsd": 0.0227814,
+  "inputTokens": 7925,
+  "outputTokens": 788
+}

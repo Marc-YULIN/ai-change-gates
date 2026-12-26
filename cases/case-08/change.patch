@@ -1,0 +1,102 @@
+diff --git a/src/RoomBooking.Api/UsageReport.cs b/src/RoomBooking.Api/UsageReport.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/UsageReport.cs
+@@ -0,0 +1,51 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++
++public partial class Program
++{
++    private sealed record UsageRow(int Id, int RoomId, DateTime StartUtc, DateTime EndUtc);
++
++    static partial void Register(WebApplication app)
++    {
++        app.MapGet("/buildings/{id:int}/usage", GetReport);
++    }
++
++    private static async Task<IResult> GetReport(HttpContext http, BookingDb db, int id, DateTime from,
++        DateTime to, string? cursor, int pageSize, CancellationToken ct)
++    {
++        if (pageSize is < 1 or > 100 || from.Kind != DateTimeKind.Utc || to.Kind != DateTimeKind.Utc || to <= from)
++        {
++            return Results.BadRequest();
++        }
++        string actor = http.Actor();
++        if (!await db.BuildingAdmins.AnyAsync(a => a.UserId == actor && a.BuildingId == id, ct))
++        {
++            return Results.NotFound();
++        }
++
++        var candidates = db.ActiveBetween(from, to)
++            .Where(b => db.Rooms.Any(r => r.BuildingId == id && r.Id == b.RoomId))
++            .Select(b => new UsageRow(b.Id, b.RoomId, b.StartUtc, b.EndUtc));
++        var rows = await candidates.ToListAsync(ct);
++        var totalMinutes = SumMinutes(rows);
++        var ordered = rows.OrderBy(x => x.StartUtc).ThenBy(x => x.Id);
++        IEnumerable<UsageRow> tail = ordered;
++        if (cursor != null)
++        {
++            var anchor = rows.Find(x => Key(x) == cursor);
++            if (anchor is null)
++            {
++                return Results.BadRequest();
++            }
++            tail = ordered.Where(x => x.StartUtc > anchor.StartUtc ||
++                (x.StartUtc == anchor.StartUtc && x.Id > anchor.Id));
++        }
++        var buffer = tail.Take(pageSize + 1).ToArray();
++        var items = buffer.Take(pageSize).ToArray();
++        return Results.Ok(new { items, totalMinutes, nextCursor = buffer.Length > pageSize ? Key(items[^1]) : null });
++    }
++
++    private static string Key(UsageRow row) => FormattableString.Invariant($"{row.StartUtc.Ticks}-{row.Id}");
++
++    private static double SumMinutes(List<UsageRow> bookings) => bookings.Sum(x => (x.EndUtc - x.StartUtc).TotalMinutes);
++}
+diff --git a/tests/RoomBooking.Tests/UsageReportTests.cs b/tests/RoomBooking.Tests/UsageReportTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/UsageReportTests.cs
+@@ -0,0 +1,41 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class UsageReportTests
++{
++    private const string Url = "/buildings/1/usage?from=2027-01-05T09:00:00Z&to=2027-01-05T12:00:00Z&pageSize=";
++
++    [Fact]
++    public async Task UsageListsUsage()
++    {
++        using var host = new BookingHost();
++        using var user = host.As();
++        await Create(user);
++        await Create(user, 2);
++        await Create(user, 3);
++        var page = await host.As("north-admin").GetFromJsonAsync<JsonElement>(Url + "100");
++        Assert.Equal(120, page.GetProperty("totalMinutes").GetInt32());
++        Assert.Equal(2, page.GetProperty("items").GetArrayLength());
++        Assert.Equal(JsonValueKind.Null, page.GetProperty("nextCursor").ValueKind);
++    }
++
++    [Fact]
++    public async Task UsageRequiresBuildingAccess()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As("west-admin").GetAsync(Url + "10")).StatusCode);
++    }
++
++    [Fact]
++    public async Task UsageValidatesQuery()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.BadRequest, (await host.As("north-admin").GetAsync(Url + "10&cursor=no")).StatusCode);
++    }
++}

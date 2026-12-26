@@ -1,0 +1,31 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-10",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/SyncBatch.cs:21-40, SyncBatchAsync",
+      "problem": "The pending booking is submitted before any database-backed claim prevents another round from submitting it.",
+      "failing_scenario": "Start a round and hold AddEventAsync open. Start a second round against the same database. Both rounds read pending and submit the same booking, creating duplicate calendar entries."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/SyncBatch.cs:9,19-21, SyncBatchAsync",
+      "problem": "The sync endpoint accepts requests with a body and triggers processing without checking that the request is bodyless.",
+      "failing_scenario": "Create a pending booking and send an authenticated POST /internal/calendar-sync with a JSON body of {}. The endpoint submits the booking even though only a bodyless POST may trigger a round."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/SyncBatch.cs:43-45, SyncBatchAsync",
+      "problem": "The response counts use tracked booking states loaded at round start, which can be stale after another round updates the database.",
+      "failing_scenario": "Start round A with an uncertain booking and hold its list request open. Round B receives positive evidence, persists confirmed, and completes. Release round A with an empty snapshot. Round A reports uncertain even though its cohort contains one confirmed booking and no work remains in progress."
+    }
+  ],
+  "durationMs": 21111,
+  "costUsd": null,
+  "inputTokens": 24622,
+  "outputTokens": 431
+}

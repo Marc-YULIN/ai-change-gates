@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-09",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs:10-15",
+      "problem": "ASP.NET Core binds DateTime query parameters by converting explicit timezone offsets to UTC. Checking DateTime.Kind after binding therefore accepts non-UTC timestamps.",
+      "failing_scenario": "As north-admin, request /buildings/1/usage?from=2027-01-05T10:00:00%2B01:00&to=2027-01-05T12:00:00Z&pageSize=20. The non-UTC from value is normalized to 09:00 UTC, so the endpoint returns 200 instead of the required 400."
+    }
+  ],
+  "durationMs": 20445,
+  "costUsd": null,
+  "inputTokens": 24416,
+  "outputTokens": 461
+}

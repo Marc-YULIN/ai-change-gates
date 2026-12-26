@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude",
+  "model": "claude-opus-5-6",
+  "case": "case-06",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R2",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs, BuildRows (`var start = anchor.AddDays(7 * i)`) and the `anchor` computation in AddSchedule",
+      "problem": "Only the first occurrence is converted from local time to UTC. Later occurrences are made by adding seven-day steps to that UTC instant, so they keep the first occurrence's offset instead of the same local wall time in the building zone. The correctly computed local `dates` are used only for the invalid-time check and conflict labels, not for the stored instants. Conflict checks for occurrences after a DST change therefore also use the wrong intervals.",
+      "failing_scenario": "POST /bookings/recurring with {\"roomId\":3,\"title\":\"Standup\",\"localStart\":\"2027-03-21T09:00:00\",\"durationMinutes\":30,\"count\":3} on an empty schedule. Room 3 is in Europe/London, which moves to BST on 2027-03-28. The second and third occurrences should start at 2027-03-28T08:00:00Z and 2027-04-04T08:00:00Z (09:00 local), but the patch stores and returns 2027-03-28T09:00:00Z and 2027-04-04T09:00:00Z, which is 10:00 local."
+    }
+  ],
+  "durationMs": 11439,
+  "costUsd": 0.09041199999999999,
+  "inputTokens": 8430,
+  "outputTokens": 1149
+}

@@ -1,0 +1,144 @@
+diff --git a/src/RoomBooking.Api/SyncBatch.cs b/src/RoomBooking.Api/SyncBatch.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/SyncBatch.cs
+@@ -0,0 +1,87 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++
++public partial class Program
++{
++    static partial void Register(WebApplication app)
++    {
++        app.MapGet("/bookings/{id:int}/calendar", Status);
++        app.MapPost("/internal/calendar-sync", SyncBatchAsync);
++    }
++
++    private static async Task<IResult> Status(BookingDb db, HttpContext http, int id, CancellationToken ct)
++    {
++        var row = await db.VisibleAsync(id, http.Actor(), ct);
++        return row is null ? Results.NotFound() :
++            Results.Ok(new { status = db.Entry(row).Property<string>("SyncStatus").CurrentValue });
++    }
++
++    private static async Task<IResult> SyncBatchAsync(BookingDb db, ICalendarClient remote, CancellationToken ct)
++    {
++        var rows = await db.Bookings.Where(b => b.Status == "active").ToArrayAsync(ct);
++        IReadOnlyList<RemoteEvent>? snapshot = null;
++        foreach (var row in rows)
++        {
++            var state = db.Entry(row).Property<string>("SyncStatus");
++            string key = FormattableString.Invariant($"{row.Id}");
++            switch (state.CurrentValue)
++            {
++                case "pending":
++                    state.CurrentValue = await SendAsync(remote, row, key, ct);
++                    break;
++                case "uncertain":
++                    snapshot ??= await ReadAsync(remote, ct);
++                    if (snapshot.Any(x => x.BookingReference == key))
++                    {
++                        state.CurrentValue = "confirmed";
++                    }
++                    break;
++            }
++            await db.SaveChangesAsync(CancellationToken.None);
++        }
++
++        var states = rows.Select(row => db.Entry(row).Property<string>("SyncStatus").CurrentValue).ToLookup(s => s);
++        return Results.Ok(new { pending = states["pending"].Count(), confirmed = states["confirmed"].Count(),
++            uncertain = states["uncertain"].Count() });
++    }
++
++    private static async Task<IReadOnlyList<RemoteEvent>> ReadAsync(ICalendarClient remote, CancellationToken ct)
++    {
++        try
++        {
++            return await remote.ListEventsAsync(ct);
++        }
++        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
++        {
++            return [];
++        }
++    }
++
++    private static async Task<string> SendAsync(ICalendarClient remote, Booking row, string key, CancellationToken ct)
++    {
++        try
++        {
++            await remote.AddEventAsync(new(key, row.Title, row.StartUtc, row.EndUtc, row.RoomId), ct);
++            return "confirmed";
++        }
++        catch (CalendarRejectedException)
++        {
++            return "pending";
++        }
++        catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
++        {
++            return "uncertain";
++        }
++    }
++}
++
++namespace RoomBooking
++{
++    public sealed partial class BookingDb
++    {
++        static partial void ConfigureFeature(ModelBuilder modelBuilder)
++        {
++            modelBuilder.Entity<Booking>().Property<string>("SyncStatus").HasDefaultValue("pending");
++        }
++    }
++}
+diff --git a/tests/RoomBooking.Tests/SyncBatchTests.cs b/tests/RoomBooking.Tests/SyncBatchTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/SyncBatchTests.cs
+@@ -0,0 +1,47 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class SyncBatchTests
++{
++    private const string Sync = "/internal/calendar-sync";
++    private const string State = "/bookings/1/calendar";
++
++    [Fact]
++    public async Task BatchStartsPending()
++    {
++        using var host = new BookingHost();
++        using var client = host.As();
++        await Create(client);
++        var value = await client.GetFromJsonAsync<JsonElement>(State);
++        Assert.Equal("pending", value.GetProperty("status").GetString());
++    }
++
++    [Fact]
++    public async Task BatchRound()
++    {
++        var calendar = new MemoryCalendar();
++        using var host = new BookingHost(calendar);
++        using var client = host.As();
++        using var first = await client.PostAsync(Sync, null);
++        Assert.Equal(0, (await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("confirmed").GetInt32());
++        await Create(client);
++        await client.PostAsync(Sync, null);
++        var status = await client.GetFromJsonAsync<JsonElement>(State);
++        Assert.Equal("confirmed", status.GetProperty("status").GetString());
++    }
++
++    [Fact]
++    public async Task BatchVisibility()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        using var response = await host.As("north-admin").GetAsync(State);
++        response.EnsureSuccessStatusCode();
++    }
++}

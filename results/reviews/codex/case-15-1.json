@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-15",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/WeeklySeries.cs:7,14-26",
+      "problem": "The request model defaults an omitted roomId to 0, and validation does not distinguish a missing roomId from an explicitly supplied unknown room. This returns 404 instead of 400 for malformed input.",
+      "failing_scenario": "An authenticated POST to /bookings/recurring with {\"title\":\"Standup\",\"localStart\":\"2027-03-21T09:00:00\",\"durationMinutes\":30,\"count\":3} omits roomId. The handler looks up room 0 and returns 404, whereas R1 requires 400."
+    }
+  ],
+  "durationMs": 23409,
+  "costUsd": null,
+  "inputTokens": 24649,
+  "outputTokens": 412
+}

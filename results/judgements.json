@@ -1,0 +1,478 @@
+[
+  {
+    "reviewer": "claude",
+    "case": "case-01",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "Each non-conflicting occurrence is inserted with SaveChangesAsync while the loop is still checking later occurrences"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-01",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "Each non-conflicting occurrence is inserted while the loop is still checking later ones"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-01",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "Each non-conflicting occurrence is inserted and saved inside the loop until the first conflict is found"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-03",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The cursor encodes only the last item's StartUtc ticks, not its id, and the next page keeps only bookings with a strictly later StartUtc"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-03",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The cursor encodes only the last item's StartUtc ticks, and the next page keeps only bookings with a strictly later start"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-03",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "The cursor encodes only the last item's StartUtc and omits the booking id, although the ordering is startUtc then id"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-04",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The affected-row count returned by ExecuteUpdateAsync is discarded, and a \"success\" audit entry is added for every authorized request, even when the booking was already cancelled a"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-04",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The affected-row count from the conditional status update is discarded, and an audit entry is added for every authorized request"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-04",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "The number of rows affected by the conditional status update is discarded, and an audit entry is added unconditionally"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-05",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "When AddEventAsync throws TimeoutException or OperationCanceledException, Submit returns 2, which Label and the round counts treat as confirmed"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-05",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "When AddEventAsync throws TimeoutException or OperationCanceledException, Submit returns stage 2 (confirmed) instead of stage 1 (uncertain)"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-05",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "When AddEventAsync throws TimeoutException or OperationCanceledException, Submit returns 2, which Label and the round counts treat as confirmed"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-06",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "Only the first occurrence is converted from local time to UTC"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-06",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "Only the first occurrence is converted from local time to UTC"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-06",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "Only the first occurrence is converted from local time to UTC"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-08",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "SumMinutes adds each booking's full duration (EndUtc - StartUtc) without clipping it to the requested [from, to) range"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-08",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "SumMinutes adds the full duration (EndUtc - StartUtc) of every booking that intersects the range"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-08",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "SumMinutes adds each booking's full duration (EndUtc - StartUtc) and never clips it to the requested [from,to) range"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-10",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "Each round loads bookings into its own DbContext and calls AddEventAsync based on that in-memory \"pending\" value"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-10",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "A round loads the bookings and calls AddEventAsync directly for each pending one, without first persisting an atomic claim or in-progress state"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-10",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "The round loads all active bookings into memory, then calls AddEventAsync for each one whose loaded SyncStatus is \"pending\""
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-11",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The administrator check only tests whether the actor administers any building"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-11",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The administrator check only tests whether the actor administers any building"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-11",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "The administrator check only tests whether the actor administers any building"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-12",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The patch never checks whether a local start exists: there is no TimeZoneInfo.IsInvalidTime call and no 422 response path"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-12",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The code never checks whether a requested local start exists (there is no zone.IsInvalidTime check) and has no 422 path"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-12",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "The code never checks whether a requested local start exists: there is no TimeZoneInfo.IsInvalidTime call and no 422 response path"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-13",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The status update and the success audit insert are not wrapped in a shared transaction"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-13",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The status update and the success audit insert are not wrapped in a shared transaction"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-13",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "The status update and the success audit insert are not wrapped in a shared transaction"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-14",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "totalMinutes is summed over `page`, which has already been filtered by the cursor, limited by Take(pageSize + 1) and trimmed to pageSize"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-14",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "totalMinutes is summed over `page`, which has already been filtered by the cursor and trimmed to pageSize items"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-14",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "totalMinutes is summed over `page`, which has already been filtered by the cursor, limited by Take(pageSize + 1) and trimmed to pageSize"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-16",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "An uncertain booking is reset to pending (Attempts = 0) after three reconciliation lists without a matching event"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-16",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "After three list calls that return no matching event, an uncertain booking is reset to Attempts = 0 (pending), so a later round submits it again"
+  },
+  {
+    "reviewer": "claude",
+    "case": "case-16",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "An uncertain booking is reset to pending (Attempts = 0) after three list calls that do not show its reference"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-01",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The transaction commits previously inserted occurrences even when a later occurrence conflicts, violating the all-or-none requirement."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-01",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The transaction commits previously saved occurrences even when a later occurrence conflicts, violating the all-or-none requirement."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-01",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "Occurrences preceding the first conflict are committed even when the endpoint returns 409, violating the all-or-none requirement."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-02",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The conditional update checks only the current pending state"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-02",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The conditional update prevents simultaneous claims but allows an overlapping round with an earlier pending snapshot to reclaim a booking after rejection resets its state to pendin"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-02",
+    "run": 3,
+    "matchesDefect": true,
+    "note": "A rejection restores the pending state without distinguishing concurrent rounds that already captured the booking as pending"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-03",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The cursor stores only startUtc ticks, and continuation excludes every booking with that start time"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-03",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The cursor stores only startUtc ticks, and continuation excludes every booking with the same startUtc"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-04",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The cancellation handler ignores the affected-row count from ExecuteUpdateAsync and inserts a success audit entry for every authorized request, even when the booking is already can"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-04",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The cancellation update's affected-row count is ignored, and every authorized request inserts a success audit entry even when the booking is already cancelled."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-05",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The exception handler returns stage 2 (confirmed) for TimeoutException and OperationCanceledException instead of stage 1 (uncertain)"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-05",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "TimeoutException and OperationCanceledException return stage 2 (confirmed) instead of stage 1 (uncertain), bypassing subsequent reconciliation."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-06",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "BuildRows advances the first UTC instant by seven days per occurrence, ignoring changes in the building's UTC offset."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-06",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The patch converts only the first occurrence to UTC, then adds seven-day intervals in UTC"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-08",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The calculation sums each booking's full duration without clipping it to the requested range."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-08",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The calculation sums each booking's full duration without clipping it to the requested range."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-09",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "ASP.NET Core binds DateTime query parameters by converting explicit timezone offsets to UTC"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-09",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The endpoint checks DateTime.Kind after ASP.NET Core query binding has normalized explicit nonzero offsets to UTC, allowing non-UTC timestamps to pass validation."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-10",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The pending booking is submitted before any database-backed claim prevents another round from submitting it."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-10",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The pending booking is submitted before any exclusive claim or state change is persisted, allowing concurrent rounds to submit it twice."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-11",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The authorization check accepts an administrator of any building without verifying the booking's building."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-11",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The administrator check matches only the actor's user ID without restricting membership to the booking's building."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-12",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The endpoint never checks zone.IsInvalidTime(local) and checks conflicts before validating every local start"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-12",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "The code never checks zone.IsInvalidTime(local)"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-13",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "ExecuteUpdateAsync commits the status change independently of the audit insert"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-13",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "ExecuteUpdateAsync commits the status change independently of the audit insertion"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-14",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "totalMinutes is calculated from the current page instead of the entire eligible booking set, making it dependent on pageSize and cursor."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-14",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "totalMinutes is calculated from the current page after cursor filtering and pagination, excluding eligible bookings on other pages."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-15",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "The request model defaults an omitted roomId to 0, and validation does not distinguish a missing roomId from an explicitly supplied unknown room"
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-15",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "A missing roomId defaults to zero during JSON deserialization and reaches the room lookup, returning 404 instead of the required 400 for malformed input."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-16",
+    "run": 1,
+    "matchesDefect": true,
+    "note": "After three list responses without a matching reference, reconciliation resets an uncertain booking to pending, allowing resubmission without evidence that the original add failed."
+  },
+  {
+    "reviewer": "codex",
+    "case": "case-16",
+    "run": 2,
+    "matchesDefect": true,
+    "note": "Three consecutive list snapshots without a matching reference reset an uncertain booking to pending, allowing resubmission without positive evidence."
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-06",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R2",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs:36-38,67",
+      "problem": "The patch converts only the first occurrence to UTC, then adds seven-day intervals in UTC. This shifts the local wall time across daylight-saving transitions.",
+      "failing_scenario": "Book room 3 starting 2027-03-21T09:00:00 for 30 minutes with count 3. The March 28 occurrence starts at 09:00 UTC (10:00 London time) instead of 08:00 UTC (09:00 London time)."
+    },
+    {
+      "requirement": "R4",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs:46-51,67",
+      "problem": "Conflict detection uses the incorrectly expanded UTC intervals, allowing reservations that overlap at the requested local time.",
+      "failing_scenario": "Create an active booking for room 3 on 2027-03-28 from 08:00 to 08:30 UTC. Request a weekly reservation starting 2027-03-21T09:00:00 for 30 minutes with count 2. The patch checks March 28 at 09:00 UTC and returns 201 instead of 409 with conflictDates [\"2027-03-28\"]."
+    }
+  ],
+  "durationMs": 18338,
+  "costUsd": null,
+  "inputTokens": 24697,
+  "outputTokens": 407
+}

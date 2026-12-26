@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-12",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/RecurringSlots.cs:14-20,45-53",
+      "problem": "The code never checks zone.IsInvalidTime(local). It converts nonexistent local starts into UTC instants and checks conflicts instead of returning 422 before any conflict checks.",
+      "failing_scenario": "Submit roomId 3, title \"Standup\", localStart \"2027-03-21T01:30:00\", durationMinutes 30, and count 2. The second occurrence falls in London's DST gap on 2027-03-28 at 01:30. With an empty database, the endpoint returns 201 and commits both bookings instead of returning 422 and writing nothing."
+    }
+  ],
+  "durationMs": 15265,
+  "costUsd": null,
+  "inputTokens": 24597,
+  "outputTokens": 204
+}

@@ -1,0 +1,25 @@
+{
+  "reviewer": "claude",
+  "model": "claude-opus-5-6",
+  "case": "case-10",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (\"pending\" case) and SendAsync",
+      "problem": "A round loads the bookings and calls AddEventAsync directly for each pending one, without first persisting an atomic claim or in-progress state. Nothing (conditional update, concurrency token or lock) stops another round from reading the same row as pending while the add is outstanding. The new state is only saved after the remote call returns.",
+      "failing_scenario": "Booking 1 is pending. Round A calls AddEventAsync for reference \"1\" and the test holds that task open. Round B then starts against the same database, still reads SyncStatus = \"pending\" and also calls AddEventAsync for reference \"1\". The same booking is submitted twice, and the external calendar creates duplicate events."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/SyncBatch.cs, SyncBatchAsync (SendAsync followed by db.SaveChangesAsync)",
+      "problem": "No durable record of the attempt is written before the external add. If the process stops, or the save fails, after the add was sent but before SaveChangesAsync commits, the database still says \"pending\" although the outcome is uncertain or the event was already created. The next round treats it as never submitted.",
+      "failing_scenario": "Booking 1 is pending. A round calls AddEventAsync, the remote calendar creates the event, and the process terminates before SaveChangesAsync commits. After a restart with the same database, GET /bookings/1/calendar returns pending, and the next POST /internal/calendar-sync calls AddEventAsync for reference \"1\" again without consulting ListEventsAsync, creating a duplicate event."
+    }
+  ],
+  "durationMs": 10430,
+  "costUsd": 0.0281594,
+  "inputTokens": 8276,
+  "outputTokens": 1053
+}

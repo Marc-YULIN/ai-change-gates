@@ -1,0 +1,12 @@
+{
+  "reviewer": "claude",
+  "model": "claude-opus-5-6",
+  "case": "case-15",
+  "run": 3,
+  "verdict": "approve",
+  "findings": [],
+  "durationMs": 14306,
+  "costUsd": 0.0343436,
+  "inputTokens": 8336,
+  "outputTokens": 1362
+}

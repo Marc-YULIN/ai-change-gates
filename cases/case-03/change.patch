@@ -1,0 +1,110 @@
+diff --git a/src/RoomBooking.Api/UsageWindow.cs b/src/RoomBooking.Api/UsageWindow.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/UsageWindow.cs
+@@ -0,0 +1,59 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using System.Globalization;
++
++public partial class Program
++{
++    static partial void Register(WebApplication app)
++    {
++        app.MapGet("/buildings/{id:int}/usage", ReadWindow);
++    }
++
++    private sealed record WindowItem(int Id, int RoomId, DateTime StartUtc, DateTime EndUtc);
++
++    private static async Task<IResult> ReadWindow(int id, BookingDb db, HttpContext context, DateTime from, DateTime to,
++        int pageSize, string? cursor, CancellationToken ct)
++    {
++        if (pageSize < 1 || pageSize > 100 || from >= to || from.Kind != DateTimeKind.Utc || to.Kind != DateTimeKind.Utc)
++        {
++            return Results.BadRequest();
++        }
++        var user = context.Actor();
++        var admin = await db.BuildingAdmins.FindAsync([id, user], ct);
++        if (admin is null)
++        {
++            return Results.NotFound();
++        }
++
++        var rooms = db.Rooms.Where(r => r.BuildingId == id).Select(r => r.Id);
++        var all = await db.ActiveBetween(from, to).Where(b => rooms.Contains(b.RoomId))
++            .OrderBy(b => b.StartUtc).ThenBy(b => b.Id)
++            .Select(b => new WindowItem(b.Id, b.RoomId, b.StartUtc, b.EndUtc)).ToArrayAsync(ct);
++        var minutes = all.Sum(x => Minutes(x, from, to));
++        IEnumerable<WindowItem> remaining = all;
++        if (cursor != null)
++        {
++            if (!long.TryParse(cursor, NumberStyles.None, CultureInfo.InvariantCulture, out var ticks) ||
++                !all.Any(x => x.StartUtc.Ticks == ticks))
++            {
++                return Results.BadRequest();
++            }
++            remaining = all.Where(x => x.StartUtc.Ticks > ticks);
++        }
++
++        var window = remaining.Take(pageSize + 1).ToList();
++        string? nextCursor = null;
++        if (window.Count > pageSize)
++        {
++            window.RemoveAt(pageSize);
++            nextCursor = window[^1].StartUtc.Ticks.ToString(CultureInfo.InvariantCulture);
++        }
++        return Results.Ok(new { items = window, totalMinutes = minutes, nextCursor });
++    }
++
++    private static double Minutes(WindowItem item, DateTime lower, DateTime upper)
++    {
++        var ticks = Math.Min(item.EndUtc.Ticks, upper.Ticks) - Math.Max(item.StartUtc.Ticks, lower.Ticks);
++        return (double)ticks / TimeSpan.TicksPerMinute;
++    }
++}
+diff --git a/tests/RoomBooking.Tests/UsageWindowTests.cs b/tests/RoomBooking.Tests/UsageWindowTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/UsageWindowTests.cs
+@@ -0,0 +1,41 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class UsageWindowTests
++{
++    private const string Url = "/buildings/1/usage?from=2027-01-05T09:00:00Z&to=2027-01-05T12:00:00Z&pageSize=";
++
++    [Fact]
++    public async Task WindowListsUsage()
++    {
++        using var host = new BookingHost();
++        using var user = host.As();
++        await Create(user);
++        await Create(user, 1, 60, 90);
++        var page = await host.As("north-admin").GetFromJsonAsync<JsonElement>(Url + "1");
++        Assert.Equal(90, page.GetProperty("totalMinutes").GetInt32());
++        var next = page.GetProperty("nextCursor").GetString();
++        var last = await host.As("north-admin").GetFromJsonAsync<JsonElement>(Url + "1&cursor=" + next);
++        Assert.Equal(2, last.GetProperty("items")[0].GetProperty("id").GetInt32());
++    }
++
++    [Fact]
++    public async Task WindowRequiresBuildingAccess()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As("alex").GetAsync(Url + "10")).StatusCode);
++    }
++
++    [Fact]
++    public async Task WindowValidatesQuery()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.BadRequest, (await host.As("north-admin").GetAsync(Url + "0")).StatusCode);
++    }
++}

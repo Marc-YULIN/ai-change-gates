@@ -1,0 +1,25 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-06",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R2",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs:36-38,67",
+      "problem": "BuildRows advances the first UTC instant by seven days per occurrence, ignoring changes in the building's UTC offset.",
+      "failing_scenario": "Request room 3 starting 2027-03-21T09:00:00 with durationMinutes 30 and count 3. After London enters daylight saving time, the March 28 and April 4 occurrences start at 09:00 UTC (10:00 local) instead of 08:00 UTC (09:00 local)."
+    },
+    {
+      "requirement": "R4",
+      "location": "src/RoomBooking.Api/WeeklySchedule.cs:46-51,67",
+      "problem": "Conflict detection uses the incorrectly shifted UTC intervals, allowing reservations that conflict at the requested local wall time.",
+      "failing_scenario": "Create an active booking for room 3 on 2027-03-28 from 08:00 to 08:30 UTC. Request a weekly reservation starting 2027-03-21T09:00:00 with durationMinutes 30 and count 2. The second occurrence should conflict at 09:00 London time, but the patch checks 09:00 UTC and returns 201 instead of 409 with conflictDates [\"2027-03-28\"]."
+    }
+  ],
+  "durationMs": 21364,
+  "costUsd": null,
+  "inputTokens": 24697,
+  "outputTokens": 459
+}

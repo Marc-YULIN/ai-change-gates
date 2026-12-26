@@ -1,0 +1,25 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-12",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/RecurringSlots.cs:14-19,45-51",
+      "problem": "The endpoint never checks zone.IsInvalidTime(local) and checks conflicts before validating every local start. Nonexistent local times can therefore produce committed bookings or a 409 instead of 422.",
+      "failing_scenario": "Request room 3 with localStart 2027-03-21T01:30:00, durationMinutes 30 and count 2. The second occurrence falls in London's spring-forward gap on March 28. With no existing reservations, the endpoint returns 201 and writes both bookings instead of returning 422 and writing nothing."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/RecurringSlots.cs:7,25-37",
+      "problem": "The request model defaults an omitted roomId to zero, and validation does not distinguish a missing required field from an unknown room.",
+      "failing_scenario": "Submit {\"title\":\"Standup\",\"localStart\":\"2027-03-21T09:00:00\",\"durationMinutes\":30,\"count\":3} with a valid user header. The missing roomId results in a lookup for room 0 and a 404 instead of the required 400 for malformed input."
+    }
+  ],
+  "durationMs": 19766,
+  "costUsd": null,
+  "inputTokens": 24597,
+  "outputTokens": 457
+}

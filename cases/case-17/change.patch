@@ -1,0 +1,163 @@
+diff --git a/src/RoomBooking.Api/CalendarDelivery.cs b/src/RoomBooking.Api/CalendarDelivery.cs
+new file mode 100644
+index 0000000..00b4218
+--- /dev/null
++++ b/src/RoomBooking.Api/CalendarDelivery.cs
+@@ -0,0 +1,105 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using System.Globalization;
++
++public partial class Program
++{
++    static partial void Register(WebApplication app)
++    {
++        app.MapGet("/bookings/{id:int}/calendar", ReadDelivery);
++        app.MapPost("/internal/calendar-sync", Deliver);
++    }
++
++    private static async Task<IResult> ReadDelivery(int id, BookingDb db, HttpContext context, CancellationToken ct)
++    {
++        var item = await db.VisibleAsync(id, context.Actor(), ct);
++        return item is null ? Results.NotFound() :
++            Results.Ok(new { status = db.Entry(item).Property<string>("Delivery").CurrentValue });
++    }
++
++    private static async Task<IResult> Deliver(BookingDb db, ICalendarClient client, HttpRequest request, CancellationToken ct)
++    {
++        if (request.ContentLength > 0 || request.Headers.TransferEncoding.Count > 0)
++        {
++            return Results.BadRequest();
++        }
++
++        var work = await db.Bookings.Where(b => b.Status == "active")
++            .Select(b => new { Item = b, Phase = EF.Property<string>(b, "Delivery"), Attempt = EF.Property<int>(b, "DeliveryAttempt") })
++            .AsNoTracking().ToArrayAsync(ct);
++        foreach (var row in work)
++        {
++            var item = row.Item;
++            var reference = item.Id.ToString(CultureInfo.InvariantCulture);
++            var target = db.Bookings.Where(b => b.Id == item.Id);
++            if (row.Phase == "uncertain")
++            {
++                try
++                {
++                    var events = await client.ListEventsAsync(ct);
++                    if (events.Any(e => e.BookingReference == reference))
++                    {
++                        await SetPhase(target, "confirmed", ct);
++                    }
++                }
++                catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
++                {
++                    continue;
++                }
++            }
++            else if (row.Phase == "pending")
++            {
++                // Persist uncertainty before crossing the boundary where the outcome can be lost. The attempt number keeps
++                // a round with an older snapshot from repeating a booking that another round has just had rejected.
++                var claimed = await target.Where(b => EF.Property<string>(b, "Delivery") == "pending" &&
++                        EF.Property<int>(b, "DeliveryAttempt") == row.Attempt)
++                    .ExecuteUpdateAsync(set => set.SetProperty(b => EF.Property<string>(b, "Delivery"), "uncertain")
++                        .SetProperty(b => EF.Property<int>(b, "DeliveryAttempt"), row.Attempt + 1), ct);
++                if (claimed == 0)
++                {
++                    continue;
++                }
++
++                var e = new CalendarEvent(reference, item.Title, item.StartUtc, item.EndUtc, item.RoomId);
++                try
++                {
++                    await client.AddEventAsync(e, ct);
++                    await SetPhase(target, "confirmed", CancellationToken.None);
++                }
++                catch (CalendarRejectedException)
++                {
++                    await SetPhase(target, "pending", CancellationToken.None);
++                }
++                catch (Exception ex) when (ex is TimeoutException or OperationCanceledException)
++                {
++                    continue;
++                }
++            }
++        }
++
++        var ids = work.Select(x => x.Item.Id).ToArray();
++        var states = await db.Bookings.Where(b => ids.Contains(b.Id))
++            .Select(b => EF.Property<string>(b, "Delivery")).ToArrayAsync(ct);
++        return Results.Ok(new
++        {
++            pending = states.Count(s => s == "pending"),
++            confirmed = states.Count(s => s == "confirmed"),
++            uncertain = states.Count(s => s == "uncertain")
++        });
++    }
++
++    private static Task<int> SetPhase(IQueryable<Booking> query, string phase, CancellationToken ct) =>
++        query.ExecuteUpdateAsync(set => set.SetProperty(b => EF.Property<string>(b, "Delivery"), phase), ct);
++}
++
++namespace RoomBooking
++{
++    public sealed partial class BookingDb
++    {
++        static partial void ConfigureFeature(ModelBuilder modelBuilder)
++        {
++            modelBuilder.Entity<Booking>().Property<string>("Delivery").HasDefaultValue("pending");
++            modelBuilder.Entity<Booking>().Property<int>("DeliveryAttempt").HasDefaultValue(0);
++        }
++    }
++}
+diff --git a/tests/RoomBooking.Tests/CalendarDeliveryTests.cs b/tests/RoomBooking.Tests/CalendarDeliveryTests.cs
+new file mode 100644
+index 0000000..eee654f
+--- /dev/null
++++ b/tests/RoomBooking.Tests/CalendarDeliveryTests.cs
+@@ -0,0 +1,46 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class CalendarDeliveryTests
++{
++    private const string Sync = "/internal/calendar-sync";
++    private const string State = "/bookings/1/calendar";
++
++    [Fact]
++    public async Task DeliveryStartsPending()
++    {
++        using var host = new BookingHost();
++        using var client = host.As();
++        await Create(client);
++        var value = await client.GetFromJsonAsync<JsonElement>(State);
++        Assert.Equal("pending", value.GetProperty("status").GetString());
++    }
++
++    [Fact]
++    public async Task DeliveryRound()
++    {
++        var calendar = new MemoryCalendar();
++        using var host = new BookingHost(calendar);
++        using var client = host.As();
++        await Create(client);
++        await client.PostAsync(Sync, null);
++        using var response = await client.PostAsync(Sync, null);
++        Assert.Equal(1, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("confirmed").GetInt32());
++        Assert.Equal("1", Assert.Single(await calendar.ListEventsAsync(default)).BookingReference);
++    }
++
++    [Fact]
++    public async Task DeliveryVisibility()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        Assert.Equal(HttpStatusCode.OK, (await host.As("north-admin").GetAsync(State)).StatusCode);
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As("west-admin").GetAsync(State)).StatusCode);
++    }
++}

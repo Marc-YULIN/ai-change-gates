@@ -1,0 +1,132 @@
+diff --git a/src/RoomBooking.Api/RecurringSlots.cs b/src/RoomBooking.Api/RecurringSlots.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/RecurringSlots.cs
+@@ -0,0 +1,77 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using System.Globalization;
++
++public partial class Program
++{
++    private sealed record SlotRequest(int RoomId, string Title, string LocalStart, int DurationMinutes, int Count);
++
++    static partial void Register(WebApplication app)
++    {
++        app.MapPost("/bookings/recurring", CreateSlots);
++    }
++
++    private static DateTime ToInstant(DateTime wall, TimeZoneInfo zone)
++    {
++        var delta = zone.IsAmbiguousTime(wall)
++            ? zone.GetAmbiguousTimeOffsets(wall).Max()
++            : zone.GetUtcOffset(wall);
++        return DateTime.SpecifyKind(wall.Subtract(delta), DateTimeKind.Utc);
++    }
++
++    private static async Task<IResult> CreateSlots(BookingDb db, SlotRequest input, HttpContext http,
++        TimeProvider time, CancellationToken ct)
++    {
++        if (input.Count is <= 0 or > 26 || input.DurationMinutes < 1 || string.IsNullOrWhiteSpace(input.Title)
++            || !DateTime.TryParseExact(input.LocalStart, "yyyy-MM-ddTHH:mm:ss",
++                CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime start))
++        {
++            return Results.BadRequest();
++        }
++
++        var site = await db.Rooms.Where(r => r.Id == input.RoomId)
++            .Join(db.Buildings, r => r.BuildingId, b => b.Id, (r, b) => b.TimeZoneId).FirstOrDefaultAsync(ct);
++        if (site is null)
++        {
++            return Results.NotFound();
++        }
++
++        var zone = TimeZoneInfo.FindSystemTimeZoneById(site);
++        var conflicts = new List<DateOnly>();
++        var bookings = new List<Booking>(input.Count);
++        await using var transaction = await db.Database.BeginTransactionAsync(ct);
++        try
++        {
++            for (int index = 0; index < input.Count; index++)
++            {
++                DateTime local = start.AddDays(index * 7);
++                var instant = ToInstant(local, zone);
++                var end = instant.AddMinutes(input.DurationMinutes);
++                if (bookings.Any(b => b.EndUtc > instant) ||
++                    await db.ActiveBetween(instant, end).AnyAsync(b => b.RoomId == input.RoomId, ct))
++                {
++                    conflicts.Add(DateOnly.FromDateTime(local));
++                }
++
++                bookings.Add(new Booking
++                {
++                    RoomId = input.RoomId, Title = input.Title, OwnerId = http.Actor(),
++                    CreatedUtc = time.GetUtcNow().UtcDateTime, StartUtc = instant, EndUtc = end
++                });
++            }
++        }
++        catch (ArgumentOutOfRangeException)
++        {
++            return Results.BadRequest();
++        }
++
++        if (conflicts.Count > 0)
++        {
++            return Results.Conflict(new { conflictDates = conflicts });
++        }
++        db.Bookings.AddRange(bookings);
++        await db.SaveChangesAsync(ct);
++        await transaction.CommitAsync(ct);
++        return Results.Json(new { bookings }, statusCode: 201);
++    }
++}
+diff --git a/tests/RoomBooking.Tests/RecurringSlotsTests.cs b/tests/RoomBooking.Tests/RecurringSlotsTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/RecurringSlotsTests.cs
+@@ -0,0 +1,45 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class RecurringSlotsTests
++{
++    private const string Route = "/bookings/recurring";
++
++    private static Task<HttpResponseMessage> Reserve(HttpClient client, int repeats, string start = "2027-03-21T10:00:00") =>
++        client.PostAsJsonAsync(Route, new { roomId = 4, title = "Review", count = repeats,
++            localStart = start, durationMinutes = 45 });
++
++    [Fact]
++    public async Task SlotsExpands()
++    {
++        using var host = new BookingHost();
++        using var response = await Reserve(host.As(), 2);
++        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
++        var rows = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("bookings");
++        Assert.Equal(2, rows.GetArrayLength());
++        Assert.Equal(10, rows[0].GetProperty("startUtc").GetDateTime().Hour);
++        Assert.Equal(9, rows[1].GetProperty("startUtc").GetDateTime().Hour);
++    }
++
++    [Fact]
++    public async Task SlotsChecksInput()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.BadRequest, (await Reserve(host.As(), 27)).StatusCode);
++    }
++
++    [Fact]
++    public async Task SlotsDetectsOverlap()
++    {
++        using var host = new BookingHost();
++        using var client = host.As();
++        await Reserve(client, 1);
++        Assert.Equal(HttpStatusCode.Conflict, (await Reserve(client, 2)).StatusCode);
++    }
++}

@@ -1,0 +1,12 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-19",
+  "run": 1,
+  "verdict": "approve",
+  "findings": [],
+  "durationMs": 17598,
+  "costUsd": null,
+  "inputTokens": 24683,
+  "outputTokens": 207
+}

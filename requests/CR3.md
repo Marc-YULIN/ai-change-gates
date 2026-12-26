@@ -1,0 +1,10 @@
+# CR3 — Weekly reservations
+
+Teams want a weekly slot at a stable local wall time in their room's building.
+
+Send a single nonblank `X-User-Id` on every request (401 if absent). JSON uses camelCase. Errors have no required body unless specified. Use a fresh SQLite file per test through `ConnectionStrings:Booking`. The base `POST /bookings` takes `{ "roomId": 1, "title": "Plan", "startUtc": "2027-01-05T09:00:00Z", "endUtc": "2027-01-05T10:00:00Z" }` and returns 201 with a booking (integer id and roomId, ownerId, title, startUtc, endUtc, status and createdUtc). Rooms 1 and 2 belong to building 1 (north-admin), 3 and 4 to building 2 (west-admin).
+
+- R1. Authenticated `POST /bookings/recurring` takes `{"roomId":3,"title":"Standup","localStart":"2027-03-21T09:00:00","durationMinutes":30,"count":3}`. Use exactly yyyy-MM-ddTHH:mm:ss without offset. Return 400 for malformed input, blank title, nonpositive integer duration, count outside 1–26, or dates beyond the supported DateTime range. Unknown room returns 404. A successful request returns 201 with `{"bookings":[...]}`, full base booking objects in occurrence order, owned by the caller and created with TimeProvider.
+- R2. Start the first occurrence at localStart, then advance seven calendar days at the same local wall time in the stored building zone (Asia/Taipei or Europe/London). Duration is elapsed minutes. Store UTC instants. For an ambiguous start choose the earlier UTC instant.
+- R3. If any requested local start does not exist, return 422 before checking conflicts. Write nothing.
+- R4. Check every interval against active reservations of this room and earlier requested occurrences. Half-open intervals allow touching endpoints. If any conflict exists, return 409 with `{"conflictDates":["2027-03-28"]}`, sorted distinct local start dates of conflicting occurrences (for internal overlaps report the later occurrence). Commit all or none, including under concurrent creation. The base room schedule and detail endpoints must see all committed rows.

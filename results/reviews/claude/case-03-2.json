@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude",
+  "model": "claude-opus-5-6",
+  "case": "case-03",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/UsageWindow.cs, ReadWindow: nextCursor creation (window[^1].StartUtc.Ticks) and the cursor filter all.Where(x => x.StartUtc.Ticks > ticks)",
+      "problem": "The cursor encodes only the last item's StartUtc ticks, and the next page keeps only bookings with a strictly later start. The order is (startUtc, id), so when a page ends partway through a group of bookings with the same startUtc, the rest of that group is skipped. Traversing all pages therefore does not return every eligible booking exactly once.",
+      "failing_scenario": "Create active bookings in room 1 (id 1) and room 2 (id 2), both from 2027-01-05T09:00:00Z to 10:00:00Z. As north-admin, GET /buildings/1/usage?from=2027-01-01T00:00:00Z&to=2027-02-01T00:00:00Z&pageSize=1. The first page returns id 1 and a non-null nextCursor. Requesting the same range with that cursor filters for StartUtc.Ticks greater than the 09:00 ticks, so it returns items [] and nextCursor null. Booking 2 is never returned, although totalMinutes is 120."
+    }
+  ],
+  "durationMs": 8289,
+  "costUsd": 0.0241054,
+  "inputTokens": 8045,
+  "outputTokens": 853
+}

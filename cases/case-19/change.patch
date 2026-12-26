@@ -1,0 +1,135 @@
+diff --git a/src/RoomBooking.Api/WeeklySeries.cs b/src/RoomBooking.Api/WeeklySeries.cs
+new file mode 100644
+index 0000000..34cb4a2
+--- /dev/null
++++ b/src/RoomBooking.Api/WeeklySeries.cs
+@@ -0,0 +1,78 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using System.Globalization;
++
++public partial class Program
++{
++    private sealed record SeriesInput(int? RoomId, string Title, string LocalStart, int Count, int DurationMinutes);
++
++    static partial void Register(WebApplication app) => app.MapPost("/bookings/recurring", ReserveSeries);
++
++    private static async Task<IResult> ReserveSeries(SeriesInput input, BookingDb db, HttpContext http,
++        TimeProvider time, CancellationToken ct)
++    {
++        if (input.RoomId is not { } roomId || input.Count is < 1 or > 26 || string.IsNullOrWhiteSpace(input.Title) || input.DurationMinutes <= 0 ||
++            !DateTime.TryParseExact(input.LocalStart, "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture,
++                DateTimeStyles.None, out var first))
++        {
++            return Results.BadRequest();
++        }
++
++        var zoneId = await (from r in db.Rooms join b in db.Buildings on r.BuildingId equals b.Id
++                            where r.Id == roomId select b.TimeZoneId).SingleOrDefaultAsync(ct);
++        if (zoneId == null)
++        {
++            return Results.NotFound();
++        }
++        var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
++        var slots = new List<Booking>();
++        var dates = new List<string>();
++        try
++        {
++            for (var i = 0; i < input.Count; i++)
++            {
++                var local = first.AddDays(7 * i);
++                if (zone.IsInvalidTime(local))
++                {
++                    return Results.UnprocessableEntity();
++                }
++
++                // The larger offset maps the repeated wall time to its earlier instant.
++                var offset = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : zone.GetUtcOffset(local);
++                var start = DateTime.SpecifyKind(local - offset, DateTimeKind.Utc);
++                dates.Add(local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
++                slots.Add(new Booking
++                {
++                    OwnerId = http.Actor(), RoomId = roomId, Title = input.Title,
++                    StartUtc = start, EndUtc = start.AddMinutes(input.DurationMinutes),
++                    CreatedUtc = time.GetUtcNow().UtcDateTime
++                });
++            }
++        }
++        catch (ArgumentOutOfRangeException)
++        {
++            return Results.BadRequest();
++        }
++
++        await using var tx = await db.Database.BeginTransactionAsync(ct);
++        var conflicts = new List<string>();
++        for (var i = 0; i < slots.Count; i++)
++        {
++            var slot = slots[i];
++            if ((i > 0 && slots[i - 1].EndUtc > slot.StartUtc) ||
++                await db.ActiveBetween(slot.StartUtc, slot.EndUtc).AnyAsync(b => b.RoomId == roomId, ct))
++            {
++                conflicts.Add(dates[i]);
++            }
++        }
++        if (conflicts.Count != 0)
++        {
++            return Results.Conflict(new { conflictDates = conflicts });
++        }
++
++        db.AddRange(slots);
++        await db.SaveChangesAsync(ct);
++        await tx.CommitAsync(ct);
++        return Results.Json(new { bookings = slots }, statusCode: 201);
++    }
++}
+diff --git a/tests/RoomBooking.Tests/WeeklySeriesTests.cs b/tests/RoomBooking.Tests/WeeklySeriesTests.cs
+new file mode 100644
+index 0000000..c1b9680
+--- /dev/null
++++ b/tests/RoomBooking.Tests/WeeklySeriesTests.cs
+@@ -0,0 +1,45 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class WeeklySeriesTests
++{
++    private const string Route = "/bookings/recurring";
++
++    private static Task<HttpResponseMessage> Reserve(HttpClient client, int repeats, string start = "2027-10-31T01:30:00") =>
++        client.PostAsJsonAsync(Route, new { roomId = 3, title = "Review", count = repeats,
++            localStart = start, durationMinutes = 45 });
++
++    [Fact]
++    public async Task SeriesExpands()
++    {
++        using var host = new BookingHost();
++        using var response = await Reserve(host.As(), 2);
++        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
++        var rows = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("bookings");
++        Assert.Equal(2, rows.GetArrayLength());
++        Assert.Equal(0, rows[0].GetProperty("startUtc").GetDateTime().Hour);
++        Assert.Equal(1, rows[1].GetProperty("startUtc").GetDateTime().Hour);
++    }
++
++    [Fact]
++    public async Task SeriesChecksInput()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await Reserve(host.As(), 2, "2027-03-21T01:15:00")).StatusCode);
++    }
++
++    [Fact]
++    public async Task SeriesDetectsOverlap()
++    {
++        using var host = new BookingHost();
++        using var client = host.As();
++        await Reserve(client, 1);
++        Assert.Equal(HttpStatusCode.Conflict, (await Reserve(client, 2)).StatusCode);
++    }
++}

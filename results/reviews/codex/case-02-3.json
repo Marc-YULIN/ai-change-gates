@@ -1,0 +1,25 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-02",
+  "run": 3,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/CalendarDelivery.cs:10,20-24",
+      "problem": "The sync endpoint does not check whether the request has a body, so an authenticated POST with a nonempty body also triggers delivery.",
+      "failing_scenario": "Create a pending booking, then send an authenticated POST /internal/calendar-sync with JSON body {}. The endpoint submits the booking even though only a bodyless POST may trigger a round."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarDelivery.cs:45-62",
+      "problem": "A rejection restores the pending state without distinguishing concurrent rounds that already captured the booking as pending. Another overlapping round can therefore claim and submit it again.",
+      "failing_scenario": "Create two pending bookings. Round A holds its first add open. Round B skips that booking, submits the second booking, and receives CalendarRejectedException, restoring it to pending. Release round A's first add. Round A then claims and submits the second booking again, producing two submissions for the same pending booking across concurrent rounds."
+    }
+  ],
+  "durationMs": 18568,
+  "costUsd": null,
+  "inputTokens": 24741,
+  "outputTokens": 386
+}

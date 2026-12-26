@@ -1,0 +1,31 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-16",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs:73-74, Reconcile",
+      "problem": "After three list responses without a matching reference, reconciliation resets an uncertain booking to pending, allowing resubmission without evidence that the original add failed.",
+      "failing_scenario": "The calendar creates an event but AddEventAsync throws TimeoutException. Three subsequent rounds receive stale empty lists. The booking becomes pending, and the next round submits it again, creating a duplicate event."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs:39-43 and 73-74, Publish and Reconcile",
+      "problem": "An outstanding add shares the same state as an uncertain delivery. Concurrent rounds can reset that state to pending and acquire another submission claim while the original call is still outstanding.",
+      "failing_scenario": "Hold the first AddEventAsync call open. Run three additional rounds that each receive an empty list, advancing Attempts from 1 to 2 to 3 to 0. A fourth additional round submits the same booking while the first call remains outstanding."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs:9, Register",
+      "problem": "The sync endpoint does not enforce the bodyless request requirement. ASP.NET Core ignores an unexpected request body when the handler has no body-bound parameter.",
+      "failing_scenario": "Create a pending booking and send an authenticated POST /internal/calendar-sync with a JSON body of {}. The handler runs a round and submits the booking despite the request containing a body."
+    }
+  ],
+  "durationMs": 19162,
+  "costUsd": null,
+  "inputTokens": 24781,
+  "outputTokens": 383
+}

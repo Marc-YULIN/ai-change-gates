@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-17",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/CalendarDelivery.cs:22-25 (Deliver)",
+      "problem": "The body check relies exclusively on Content-Length and Transfer-Encoding. HTTP/2 requests can carry a nonempty body without either header, allowing a request with a body to trigger a synchronization round.",
+      "failing_scenario": "Create a pending booking, then send an authenticated HTTP/2 POST to /internal/calendar-sync with a nonempty DATA frame and no Content-Length header. The handler accepts the request and submits the booking despite R1 requiring a bodyless request."
+    }
+  ],
+  "durationMs": 15992,
+  "costUsd": null,
+  "inputTokens": 24924,
+  "outputTokens": 175
+}

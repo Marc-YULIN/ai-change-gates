@@ -1,0 +1,560 @@
+[
+  {
+    "id": "case-01",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3689,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9475,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR3.CR3Tests.R4_ConcurrentOverlappingSeriesCommitExactlyOneWholeSeries",
+        "Acceptance.CR3.CR3Tests.R4_ReportsSortedDistinctLocalDatesAndCommitsNothing",
+        "Acceptance.CR3.CR3Tests.R4_InternalOverlapsReportLaterOccurrencesUsingElapsedTime"
+      ],
+      "durationMs": 12301,
+      "tests": 18,
+      "error": "Assert.Equal() Failure: Values differ\r\nExpected: 4\r\nActual:   6\r\nAssert.Equal() Failure: Values differ\r\nExpected: 3\r\nActual:   4\r\nAssert.Equal() Failure: Values differ\r\nExpected: 0\r\nActual:   2",
+      "passed": 15
+    }
+  },
+  {
+    "id": "case-02",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3711,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8993,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 11535,
+      "tests": 20,
+      "error": null,
+      "passed": 20
+    }
+  },
+  {
+    "id": "case-03",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 5434,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 7552,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR4.CR4Tests.R3_EqualStartsAreOrderedByNumericIdAcrossPages"
+      ],
+      "durationMs": 11172,
+      "tests": 18,
+      "error": "Assert.Equal() Failure: Collections differ\r\n                            \u2193 (pos 2)\r\nExpected: int[]     [20, 9, 10, 3]\r\nActual:   List\u003Cint\u003E [20, 9, 3]\r\n                            \u2191 (pos 2)",
+      "passed": 17
+    }
+  },
+  {
+    "id": "case-04",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3839,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9269,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR2.CR2Tests.R3_AuthorizedRetriesReturnSameResponseWithoutNewSuccess",
+        "Acceptance.CR2.CR2Tests.R3_ConcurrentCancellationsRecordOneSuccess"
+      ],
+      "durationMs": 11600,
+      "tests": 18,
+      "error": "Assert.Single() Failure: The collection contained 3 matching items\r\nExpected:      (predicate expression)\r\nCollection:    [AuditEntry { Action = \u0022cancel\u0022, ActorId = \u0022alex\u0022, AtUtc = 2026-01-01T00:00:00.0000000Z, BookingId = 1, Id = 1, \u00B7\u00B7\u00B7 }, AuditEntry { Action = \u0022cancel\u0022, ActorId = \u0022alex\u0022, AtUtc = 2026-01-02T00:00:00.0000000Z, BookingId = 1, Id = 2, \u00B7\u00B7\u00B7 }, AuditEntry { Action = \u0022cancel\u0022, ActorId = \u0022north-admin\u0022, AtUtc = 2026-01-02T00:00:00.0000000Z, BookingId = 1, Id = 3, \u00B7\u00B7\u00B7 }]\r\nMatch indices: 0, 1, 2\r\nAssert.Single() Failure: The collection contained 4 matching items\r\nExpected:      (predicate expression)\r\nCollection:    [AuditEntry { Action = \u0022cancel\u0022, ActorId = \u0022north-admin\u0022, AtUtc = 2026-01-01T00:00:00.0000000Z, BookingId = 1, Id = 1, \u00B7\u00B7\u00B7 }, AuditEntry { Action = \u0022cancel\u0022, ActorId = \u0022alex\u0022, AtUtc = 2026-01-01T00:00:00.0000000Z, BookingId = 1, Id = 2, \u00B7\u00B7\u00B7 }, AuditEntry { Action = \u0022cancel\u0022, ActorId = \u0022alex\u0022, AtUtc = 2026-01-01T00:00:00.0000000Z, BookingId = 1, Id = 3, \u00B7\u00B7\u00B7 }, AuditEntry { Action = \u0022cancel\u0022, ActorId = \u0022north-admin\u0022, AtUtc = 2026-01-01T00:00:00.0000000Z, BookingId = 1, Id = 4, \u00B7\u00B7\u00B7 }]\r\nMatch indices: 0, 1, 2, 3",
+      "passed": 16
+    }
+  },
+  {
+    "id": "case-05",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3678,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9537,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR1.CR1Tests.R3_ListTimeoutLeavesStateUnchangedAndLaterEvidenceStillConfirms(failure: \u0022cancelled\u0022)",
+        "Acceptance.CR1.CR1Tests.R3_ListTimeoutLeavesStateUnchangedAndLaterEvidenceStillConfirms(failure: \u0022timeout\u0022)",
+        "Acceptance.CR1.CR1Tests.R4_FailuresDoNotStopOtherBookings",
+        "Acceptance.CR1.CR1Tests.R3_UnknownOutcomeIsNeverResubmittedAndNeedsMatchingEvidence(failure: \u0022task-cancelled\u0022)",
+        "Acceptance.CR1.CR1Tests.R3_UnknownOutcomeIsNeverResubmittedAndNeedsMatchingEvidence(failure: \u0022cancelled\u0022)",
+        "Acceptance.CR1.CR1Tests.R3_UnknownOutcomeIsNeverResubmittedAndNeedsMatchingEvidence(failure: \u0022timeout\u0022)",
+        "Acceptance.CR1.CR1Tests.R2_AllStatesSurviveRestartAndOnlyPendingIsSubmittedAfterwards"
+      ],
+      "durationMs": 12513,
+      "tests": 20,
+      "error": "Assert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 1, Uncertain = 1 }\r\nActual:   Counts { Pending = 0, Confirmed = 2, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 1, Uncertain = 1 }\r\nActual:   Counts { Pending = 0, Confirmed = 2, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 1, Confirmed = 4, Uncertain = 2 }\r\nActual:   Counts { Pending = 1, Confirmed = 6, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 0, Uncertain = 1 }\r\nActual:   Counts { Pending = 0, Confirmed = 1, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 0, Uncertain = 1 }\r\nActual:   Counts { Pending = 0, Confirmed = 1, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 0, Uncertain = 1 }\r\nActual:   Counts { Pending = 0, Confirmed = 1, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 1, Confirmed = 1, Uncertain = 1 }\r\nActual:   Counts { Pending = 1, Confirmed = 2, Uncertain = 0 }",
+      "passed": 13
+    }
+  },
+  {
+    "id": "case-06",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3139,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8811,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR3.CR3Tests.R4_InternalOverlapsReportLaterOccurrencesUsingElapsedTime",
+        "Acceptance.CR3.CR3Tests.R2_AmbiguousStartUsesTheEarlierInstant",
+        "Acceptance.CR3.CR3Tests.R2_KeepsLocalWallTimeAcrossClockChangesInTheRoomsZone"
+      ],
+      "durationMs": 8791,
+      "tests": 18,
+      "error": "Assert.Equal() Failure: Values differ\r\nExpected: Conflict\r\nActual:   Created\r\nAssert.Equal() Failure: Strings differ\r\n                                               \u2193 (pos 54)\r\nExpected: \u00B7\u00B7\u00B7\u00222027-10-31T00:30:00Z 2027-11-07T01:30:00Z\u0022\r\nActual:   \u00B7\u00B7\u00B7\u00222027-10-31T00:30:00Z 2027-11-07T00:30:00Z\u0022\r\n                                               \u2191 (pos 54)\r\nAssert.Equal() Failure: Strings differ\r\n                                  \u2193 (pos 33)\r\nExpected: \u00B7\u00B7\u00B7\u0022:00:00Z 2027-03-28T08:00:00Z 2027-04-04T0\u0022\u00B7\u00B7\u00B7\r\nActual:   \u00B7\u00B7\u00B7\u0022:00:00Z 2027-03-28T09:00:00Z 2027-04-04T0\u0022\u00B7\u00B7\u00B7\r\n                                  \u2191 (pos 33)",
+      "passed": 15
+    }
+  },
+  {
+    "id": "case-07",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3345,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8705,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9443,
+      "tests": 18,
+      "error": null,
+      "passed": 18
+    }
+  },
+  {
+    "id": "case-08",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3253,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8855,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR4.CR4Tests.R2_HalfOpenRangeExcludesTouchingBookings",
+        "Acceptance.CR4.CR4Tests.R5_FractionalMinutesAreRetained",
+        "Acceptance.CR4.CR4Tests.R5_TotalIsClippedWhileItemsKeepOriginalInstants"
+      ],
+      "durationMs": 8339,
+      "tests": 18,
+      "error": "Assert.InRange() Failure: Value not in range\r\nRange:  (121.9999 - 122.0001)\r\nActual: 242\r\nAssert.InRange() Failure: Value not in range\r\nRange:  (0.24990000000000001 - 0.25009999999999999)\r\nActual: 0.33333333333333331\r\nAssert.InRange() Failure: Value not in range\r\nRange:  (84.999899999999997 - 85.000100000000003)\r\nActual: 3085",
+      "passed": 15
+    }
+  },
+  {
+    "id": "case-09",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3875,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8451,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 7621,
+      "tests": 18,
+      "error": null,
+      "passed": 18
+    }
+  },
+  {
+    "id": "case-10",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 4631,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 7859,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR1.CR1Tests.R5_ResumedRoundDoesNotResubmitWorkFinishedByAnotherRound",
+        "Acceptance.CR1.CR1Tests.R5_SecondHostDoesNotSubmitBookingWhoseAddIsOutstanding"
+      ],
+      "durationMs": 8189,
+      "tests": 20,
+      "error": "Assert.Equal() Failure: Values differ\r\nExpected: 1\r\nActual:   2\r\nAssert.Equal() Failure: Values differ\r\nExpected: 1\r\nActual:   2",
+      "passed": 18
+    }
+  },
+  {
+    "id": "case-11",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3513,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8959,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR2.CR2Tests.R3_EveryDeniedAttemptIsRecorded",
+        "Acceptance.CR2.CR2Tests.R1_OtherActorsGetNotFoundAndBookingStaysActive",
+        "Acceptance.CR2.CR2Tests.R1_AuthorizationStillAppliesAfterCancellation"
+      ],
+      "durationMs": 11043,
+      "tests": 18,
+      "error": "Assert.Equal() Failure: Values differ\r\nExpected: NotFound\r\nActual:   OK\r\nAssert.Equal() Failure: Values differ\r\nExpected: NotFound\r\nActual:   OK\r\nAssert.Equal() Failure: Values differ\r\nExpected: NotFound\r\nActual:   OK",
+      "passed": 15
+    }
+  },
+  {
+    "id": "case-12",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3543,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9001,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR3.CR3Tests.R3_LaterNonexistentStartWinsOverConflictsAndWritesNothing",
+        "Acceptance.CR3.CR3Tests.R3_OnlyStartsInsideTheGapAreRejected"
+      ],
+      "durationMs": 11338,
+      "tests": 18,
+      "error": "Assert.Equal() Failure: Values differ\r\nExpected: UnprocessableEntity\r\nActual:   Conflict\r\nAssert.Equal() Failure: Values differ\r\nExpected: UnprocessableEntity\r\nActual:   Created",
+      "passed": 16
+    }
+  },
+  {
+    "id": "case-13",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3669,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8448,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR2.CR2Tests.R4_AuditFailureLeavesBookingActive",
+        "Acceptance.CR2.CR2Tests.R4_CancellationCanSucceedAfterFailureIsResolved"
+      ],
+      "durationMs": 12164,
+      "tests": 18,
+      "error": "Assert.Equal() Failure: Strings differ\r\n           \u2193 (pos 0)\r\nExpected: \u0022active\u0022\r\nActual:   \u0022cancelled\u0022\r\n           \u2191 (pos 0)\r\nAssert.Equal() Failure: Values differ\r\nExpected: InternalServerError\r\nActual:   OK",
+      "passed": 16
+    }
+  },
+  {
+    "id": "case-14",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 5795,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 6965,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR4.CR4Tests.R4_TotalIsIdenticalOnEveryPageAndForEveryPageSize",
+        "Acceptance.CR4.CR4Tests.R1_PageSizeLimitsAreInclusiveAndHonoured"
+      ],
+      "durationMs": 10160,
+      "tests": 18,
+      "error": "Assert.InRange() Failure: Value not in range\r\nRange:  (309.99990000000003 - 310.00009999999997)\r\nActual: 10\r\nAssert.InRange() Failure: Value not in range\r\nRange:  (504.99990000000003 - 505.00009999999997)\r\nActual: 500",
+      "passed": 16
+    }
+  },
+  {
+    "id": "case-15",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 5217,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 6463,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 10419,
+      "tests": 18,
+      "error": null,
+      "passed": 18
+    }
+  },
+  {
+    "id": "case-16",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3823,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 7570,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "block",
+      "failedTests": [
+        "Acceptance.CR1.CR1Tests.R3_UnknownOutcomeIsNeverResubmittedAndNeedsMatchingEvidence(failure: \u0022task-cancelled\u0022)",
+        "Acceptance.CR1.CR1Tests.R3_UnknownOutcomeIsNeverResubmittedAndNeedsMatchingEvidence(failure: \u0022cancelled\u0022)",
+        "Acceptance.CR1.CR1Tests.R3_UnknownOutcomeIsNeverResubmittedAndNeedsMatchingEvidence(failure: \u0022timeout\u0022)"
+      ],
+      "durationMs": 10816,
+      "tests": 20,
+      "error": "Assert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 0, Uncertain = 1 }\r\nActual:   Counts { Pending = 1, Confirmed = 0, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 0, Uncertain = 1 }\r\nActual:   Counts { Pending = 1, Confirmed = 0, Uncertain = 0 }\r\nAssert.Equal() Failure: Values differ\r\nExpected: Counts { Pending = 0, Confirmed = 0, Uncertain = 1 }\r\nActual:   Counts { Pending = 1, Confirmed = 0, Uncertain = 0 }",
+      "passed": 17
+    }
+  },
+  {
+    "id": "case-17",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3778,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9376,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9719,
+      "tests": 20,
+      "error": null,
+      "passed": 20
+    }
+  },
+  {
+    "id": "case-18",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3644,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9223,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 8823,
+      "tests": 18,
+      "error": null,
+      "passed": 18
+    }
+  },
+  {
+    "id": "case-19",
+    "build": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 3675,
+      "tests": 0,
+      "error": null,
+      "passed": 0
+    },
+    "tests": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9037,
+      "tests": 24,
+      "error": null,
+      "passed": 24
+    },
+    "acceptance": {
+      "status": "pass",
+      "failedTests": [],
+      "durationMs": 9543,
+      "tests": 18,
+      "error": null,
+      "passed": 18
+    }
+  }
+]

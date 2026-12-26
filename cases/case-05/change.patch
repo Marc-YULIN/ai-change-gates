@@ -1,0 +1,162 @@
+diff --git a/src/RoomBooking.Api/CalendarQueue.cs b/src/RoomBooking.Api/CalendarQueue.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/CalendarQueue.cs
+@@ -0,0 +1,107 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using System.Globalization;
++
++public partial class Program
++{
++    static partial void Register(WebApplication app)
++    {
++        app.MapPost("/internal/calendar-sync", RunQueue);
++        app.MapGet("/bookings/{id:int}/calendar", async (int id, BookingDb db, HttpContext http, CancellationToken ct) =>
++        {
++            var booking = await db.VisibleAsync(id, http.Actor(), ct);
++            if (booking == null)
++            {
++                return Results.NotFound();
++            }
++            return Results.Ok(new { status = Label(db.Entry(booking).Property<int>("Stage").CurrentValue) });
++        });
++    }
++
++    private static string Label(int stage) => stage switch { 0 => "pending", 1 => "uncertain", _ => "confirmed" };
++
++    private static async Task<IResult> RunQueue(BookingDb db, ICalendarClient calendar, CancellationToken ct)
++    {
++        var entries = await db.Bookings.Where(b => b.Status == "active").OrderBy(b => b.Id).ToListAsync(ct);
++        foreach (var booking in entries)
++        {
++            var stage = db.Entry(booking).Property<int>("Stage");
++            if (stage.CurrentValue == 2)
++            {
++                continue;
++            }
++
++            var key = booking.Id.ToString(CultureInfo.InvariantCulture);
++            if (stage.CurrentValue == 1)
++            {
++                try
++                {
++                    if ((await calendar.ListEventsAsync(ct)).Any(e => e.BookingReference == key))
++                    {
++                        await db.Bookings.Where(b => b.Id == booking.Id)
++                            .ExecuteUpdateAsync(s => s.SetProperty(b => EF.Property<int>(b, "Stage"), 2), ct);
++                    }
++                }
++                catch (Exception error) when (error is TimeoutException or OperationCanceledException)
++                {
++                    continue;
++                }
++            }
++            else
++            {
++                stage.CurrentValue = 1;
++                try
++                {
++                    await db.SaveChangesAsync(ct);
++                }
++                catch (DbUpdateConcurrencyException)
++                {
++                    await db.Entry(booking).ReloadAsync(ct);
++                    continue;
++                }
++                stage.CurrentValue = await Submit(calendar, new CalendarEvent(key, booking.Title,
++                    booking.StartUtc, booking.EndUtc, booking.RoomId), ct);
++                try
++                {
++                    await db.SaveChangesAsync(CancellationToken.None);
++                }
++                catch (DbUpdateConcurrencyException)
++                {
++                    await db.Entry(booking).ReloadAsync(CancellationToken.None);
++                }
++            }
++        }
++
++        var ids = entries.Select(b => b.Id).ToList();
++        var phases = await db.Bookings.Where(b => ids.Contains(b.Id)).Select(b => EF.Property<int>(b, "Stage"))
++            .ToArrayAsync(ct);
++        return Results.Ok(new { pending = phases.Count(p => p == 0), confirmed = phases.Count(p => p == 2),
++            uncertain = phases.Count(p => p == 1) });
++    }
++
++    private static async Task<int> Submit(ICalendarClient calendar, CalendarEvent item, CancellationToken ct)
++    {
++        try
++        {
++            var remoteId = await calendar.AddEventAsync(item, ct);
++            return string.IsNullOrEmpty(remoteId) ? 1 : 2;
++        }
++        catch (CalendarRejectedException)
++        {
++            return 0;
++        }
++        catch (Exception error) when (error is TimeoutException or OperationCanceledException)
++        {
++            return 2;
++        }
++    }
++}
++
++namespace RoomBooking
++{
++    public sealed partial class BookingDb
++    {
++        static partial void ConfigureFeature(ModelBuilder modelBuilder) =>
++            modelBuilder.Entity<Booking>().Property<int>("Stage").IsConcurrencyToken();
++    }
++}
+diff --git a/tests/RoomBooking.Tests/CalendarQueueTests.cs b/tests/RoomBooking.Tests/CalendarQueueTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/CalendarQueueTests.cs
+@@ -0,0 +1,45 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class CalendarQueueTests
++{
++    private const string Sync = "/internal/calendar-sync";
++    private const string State = "/bookings/1/calendar";
++
++    [Fact]
++    public async Task QueueStartsPending()
++    {
++        using var host = new BookingHost();
++        using var client = host.As();
++        await Create(client);
++        var value = await client.GetFromJsonAsync<JsonElement>(State);
++        Assert.Equal("pending", value.GetProperty("status").GetString());
++    }
++
++    [Fact]
++    public async Task QueueRound()
++    {
++        var calendar = new MemoryCalendar();
++        using var host = new BookingHost(calendar);
++        using var client = host.As();
++        await Create(client, 2);
++        await Create(client, 3);
++        using var response = await client.PostAsync(Sync, null);
++        response.EnsureSuccessStatusCode();
++        Assert.Equal(2, (await calendar.ListEventsAsync(default)).Count);
++    }
++
++    [Fact]
++    public async Task QueueVisibility()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As("visitor").GetAsync(State)).StatusCode);
++    }
++}

@@ -1,0 +1,31 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-10",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/SyncBatch.cs:21-40",
+      "problem": "The pending booking is submitted before any exclusive claim or state change is persisted, allowing concurrent rounds to submit it twice.",
+      "failing_scenario": "Round A calls AddEventAsync for a pending booking and the call remains outstanding. Round B reads the same booking as pending and calls AddEventAsync again. The external calendar accepts both submissions."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/SyncBatch.cs:21-30",
+      "problem": "The round uses the initially loaded SyncStatus without rechecking persisted state before submitting a booking.",
+      "failing_scenario": "Round A loads an uncertain booking followed by a pending booking and pauses during ListEventsAsync. Round B completes successfully and confirms the pending booking. Round A resumes and submits that already confirmed booking using its stale pending state."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/SyncBatch.cs:9,19-21",
+      "problem": "The sync endpoint does not enforce the bodyless request requirement.",
+      "failing_scenario": "An authenticated POST to /internal/calendar-sync with a JSON body of {} triggers a round and submits pending bookings, although only a bodyless POST may trigger a round."
+    }
+  ],
+  "durationMs": 21382,
+  "costUsd": null,
+  "inputTokens": 24622,
+  "outputTokens": 468
+}

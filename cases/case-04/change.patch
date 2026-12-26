@@ -1,0 +1,108 @@
+diff --git a/src/RoomBooking.Api/ReleaseRoom.cs b/src/RoomBooking.Api/ReleaseRoom.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/ReleaseRoom.cs
+@@ -0,0 +1,55 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++
++public partial class Program
++{
++    static partial void Register(WebApplication app)
++    {
++        app.MapGet("/bookings/{id:int}/audit", async (int id, BookingDb db, HttpContext ctx, CancellationToken ct) =>
++        {
++            var room = await db.Bookings.Where(x => x.Id == id).Select(b => b.RoomId).SingleOrDefaultAsync(ct);
++            if (!await db.IsAdminAsync(room, ctx.Actor(), ct))
++            {
++                return Results.NotFound();
++            }
++            var history = db.AuditEntries.Where(a => a.BookingId == id).OrderBy(a => a.Id);
++            return Results.Ok(await history.ToListAsync(ct));
++        });
++        app.MapPost("/bookings/{id:int}/cancel", Release);
++    }
++
++    private static async Task<IResult> Release(BookingDb db, int id, TimeProvider clock, HttpContext ctx, CancellationToken ct)
++    {
++        try
++        {
++            await using var tx = await db.Database.BeginTransactionAsync(ct);
++            var booking = await db.Bookings.AsNoTracking().SingleOrDefaultAsync(b => b.Id == id, ct);
++            if (booking is null)
++            {
++                return Results.NotFound();
++            }
++
++            var user = ctx.Actor();
++            var allowed = user == booking.OwnerId || await db.IsAdminAsync(booking.RoomId, user, ct);
++            if (allowed)
++            {
++                await db.Bookings.Where(b => b.Id == id && b.Status == "active")
++                    .ExecuteUpdateAsync(update => update.SetProperty(b => b.Status, "cancelled"), ct);
++            }
++            db.AuditEntries.Add(Decision(id, user, allowed, clock));
++            await db.SaveChangesAsync(ct);
++            await tx.CommitAsync(ct);
++            return allowed ? Results.Ok(new { id, status = "cancelled" }) : Results.NotFound();
++        }
++        catch (Exception e) when (e is DbUpdateException or System.Data.Common.DbException)
++        {
++            return Results.InternalServerError();
++        }
++    }
++
++    private static AuditEntry Decision(int id, string user, bool allowed, TimeProvider time) => new()
++    {
++        ActorId = user, BookingId = id, Action = "cancel", AtUtc = time.GetUtcNow().UtcDateTime,
++        Outcome = allowed ? "success" : "denied"
++    };
++}
+diff --git a/tests/RoomBooking.Tests/ReleaseRoomTests.cs b/tests/RoomBooking.Tests/ReleaseRoomTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/ReleaseRoomTests.cs
+@@ -0,0 +1,43 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class ReleaseRoomTests
++{
++    private const string Cancel = "/bookings/1/cancel";
++    private const string History = "/bookings/1/audit";
++
++    [Fact]
++    public async Task ReleaseAllowsCancellation()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        using var response = await host.As("alex").PostAsync(Cancel, null);
++        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
++        await Create(host.As("pat"));
++        Assert.Equal(1, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32());
++    }
++
++    [Fact]
++    public async Task ReleaseRestrictsHistory()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As().GetAsync(History)).StatusCode);
++    }
++
++    [Fact]
++    public async Task ReleaseRecordsDenial()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As("pat").PostAsync(Cancel, null)).StatusCode);
++        var rows = await host.As("north-admin").GetFromJsonAsync<AuditEntry[]>(History);
++        Assert.Equal(host.Clock.GetUtcNow().UtcDateTime, Assert.Single(rows!).AtUtc);
++    }
++}

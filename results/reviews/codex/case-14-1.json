@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-14",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R4",
+      "location": "src/RoomBooking.Api/UsagePage.cs:46-47",
+      "problem": "totalMinutes is calculated from the current page instead of the entire eligible booking set, making it dependent on pageSize and cursor.",
+      "failing_scenario": "With two eligible bookings lasting 30 and 60 minutes respectively and pageSize=1, the first page reports 30 and the second reports 60. Both pages must report 90."
+    }
+  ],
+  "durationMs": 11011,
+  "costUsd": null,
+  "inputTokens": 24429,
+  "outputTokens": 163
+}

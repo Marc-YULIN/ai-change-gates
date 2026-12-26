@@ -1,0 +1,25 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-02",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/CalendarDelivery.cs:10,20-24",
+      "problem": "The sync endpoint does not check whether the request has a body, so requests with nonempty bodies can trigger delivery.",
+      "failing_scenario": "Create a pending booking and send an authenticated POST /internal/calendar-sync with a JSON body of {}. The endpoint submits the booking even though only bodyless requests may trigger a round."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarDelivery.cs:22-24,48-49,60-62",
+      "problem": "The conditional update prevents simultaneous claims but allows an overlapping round with an earlier pending snapshot to reclaim a booking after rejection resets its state to pending.",
+      "failing_scenario": "Create pending bookings A and B. Round 1 snapshots both and holds the add for A open. Round 2 skips resubmitting A, submits B, receives CalendarRejectedException, and restores B to pending. Release A while round 1 is still running. Round 1 then claims and submits B again, producing two submissions of B across overlapping rounds."
+    }
+  ],
+  "durationMs": 18275,
+  "costUsd": null,
+  "inputTokens": 24743,
+  "outputTokens": 415
+}

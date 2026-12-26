@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-18",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/BuildingUsage.cs:55-64 (TryUtc)",
+      "problem": "DateTime.TryParse accepts time-only values and supplies the current date, allowing incomplete UTC timestamps to pass validation.",
+      "failing_scenario": "As north-admin, request GET /buildings/1/usage?from=09:00:00Z&to=10:00:00Z&pageSize=20. Both values lack a date, but the endpoint accepts them and returns 200 instead of 400."
+    }
+  ],
+  "durationMs": 23339,
+  "costUsd": null,
+  "inputTokens": 24567,
+  "outputTokens": 324
+}

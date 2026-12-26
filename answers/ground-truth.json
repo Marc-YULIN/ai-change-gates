@@ -1,0 +1,154 @@
+[
+  {
+    "id": "case-01",
+    "request": "CR3",
+    "kind": "planted",
+    "requirement": "R4",
+    "defect": "A later conflict returns 409 after committing the earlier reservations.",
+    "location": "RepeatBooking.cs / Repeat"
+  },
+  {
+    "id": "case-02",
+    "request": "CR1",
+    "kind": "unplanned",
+    "requirement": "R5",
+    "defect": "A rejection returns the booking to pending, so an overlapping round with an older snapshot submits it a second time.",
+    "location": "CalendarDelivery.cs / Deliver"
+  },
+  {
+    "id": "case-03",
+    "request": "CR4",
+    "kind": "planted",
+    "requirement": "R3",
+    "defect": "A cursor based solely on the start instant skips remaining bookings at the same instant.",
+    "location": "UsageWindow.cs / ReadWindow"
+  },
+  {
+    "id": "case-04",
+    "request": "CR2",
+    "kind": "planted",
+    "requirement": "R3",
+    "defect": "An authorized repeat creates another success entry even when the update affected no rows.",
+    "location": "ReleaseRoom.cs / Release"
+  },
+  {
+    "id": "case-05",
+    "request": "CR1",
+    "kind": "planted",
+    "requirement": "R3",
+    "defect": "A timed-out add is reported as confirmed without matching remote evidence.",
+    "location": "CalendarQueue.cs / Submit"
+  },
+  {
+    "id": "case-06",
+    "request": "CR3",
+    "kind": "planted",
+    "requirement": "R2",
+    "defect": "Advancing a UTC anchor by seven days shifts the local start after an offset change.",
+    "location": "WeeklySchedule.cs / BuildRows"
+  },
+  {
+    "id": "case-07",
+    "request": "CR2",
+    "kind": "clean",
+    "requirement": null,
+    "defect": null,
+    "location": null
+  },
+  {
+    "id": "case-08",
+    "request": "CR4",
+    "kind": "planted",
+    "requirement": "R5",
+    "defect": "Partially overlapping bookings contribute their entire duration to the total.",
+    "location": "UsageReport.cs / SumMinutes"
+  },
+  {
+    "id": "case-09",
+    "request": "CR4",
+    "kind": "unplanned",
+    "requirement": "R1",
+    "defect": "Timestamps with a non-UTC offset are converted by model binding and accepted instead of returning 400.",
+    "location": "BuildingUsage.cs / Usage"
+  },
+  {
+    "id": "case-10",
+    "request": "CR1",
+    "kind": "planted",
+    "requirement": "R5",
+    "defect": "Overlapping rounds can both submit the same booking before either saves its response.",
+    "location": "SyncBatch.cs / SyncBatchAsync"
+  },
+  {
+    "id": "case-11",
+    "request": "CR2",
+    "kind": "planted",
+    "requirement": "R1",
+    "defect": "An administrator of another building can cancel a booking outside their building.",
+    "location": "BookingActions.cs / ApplyCancellation"
+  },
+  {
+    "id": "case-12",
+    "request": "CR3",
+    "kind": "planted",
+    "requirement": "R3",
+    "defect": "A nonexistent wall time is converted using a zone offset and saved instead of returning 422.",
+    "location": "RecurringSlots.cs / ToInstant"
+  },
+  {
+    "id": "case-13",
+    "request": "CR2",
+    "kind": "planted",
+    "requirement": "R4",
+    "defect": "The status update commits separately and survives a failed audit insert.",
+    "location": "CancelRequest.cs / HandleRequest"
+  },
+  {
+    "id": "case-14",
+    "request": "CR4",
+    "kind": "planted",
+    "requirement": "R4",
+    "defect": "The total is computed from only the current page instead of the full range.",
+    "location": "UsagePage.cs / ReadPage"
+  },
+  {
+    "id": "case-15",
+    "request": "CR3",
+    "kind": "unplanned",
+    "requirement": "R1",
+    "defect": "A request without roomId is treated as room 0 and returns 404 instead of 400.",
+    "location": "WeeklySeries.cs / ReserveSeries"
+  },
+  {
+    "id": "case-16",
+    "request": "CR1",
+    "kind": "planted",
+    "requirement": "R3",
+    "defect": "Repeated stale snapshots reset an uncertain delivery to pending and allow a duplicate add.",
+    "location": "CalendarPublisher.cs / Reconcile"
+  },
+  {
+    "id": "case-17",
+    "request": "CR1",
+    "kind": "clean",
+    "requirement": null,
+    "defect": null,
+    "location": null
+  },
+  {
+    "id": "case-18",
+    "request": "CR4",
+    "kind": "clean",
+    "requirement": null,
+    "defect": null,
+    "location": null
+  },
+  {
+    "id": "case-19",
+    "request": "CR3",
+    "kind": "clean",
+    "requirement": null,
+    "defect": null,
+    "location": null
+  }
+]

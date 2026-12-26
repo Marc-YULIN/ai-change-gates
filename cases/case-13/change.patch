@@ -1,0 +1,119 @@
+diff --git a/src/RoomBooking.Api/CancelRequest.cs b/src/RoomBooking.Api/CancelRequest.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/CancelRequest.cs
+@@ -0,0 +1,65 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++
++public partial class Program
++{
++    static partial void Register(WebApplication app)
++    {
++        app.MapPost("/bookings/{id:int}/cancel", HandleRequest);
++        app.MapGet("/bookings/{id:int}/audit", ReadEntries);
++    }
++
++    private static async Task<IResult> HandleRequest(int id, BookingDb db, TimeProvider clock,
++        HttpContext http, CancellationToken ct)
++    {
++        try
++        {
++            var match = db.Bookings.Where(b => b.Id == id);
++            if (!await match.AnyAsync(ct))
++            {
++                return Results.NotFound();
++            }
++
++            string user = http.Actor();
++            var entry = new AuditEntry
++            {
++                ActorId = user, BookingId = id, Action = "cancel",
++                Outcome = "denied", AtUtc = clock.GetUtcNow().UtcDateTime
++            };
++            if (await db.VisibleAsync(id, user, ct) is null)
++            {
++                await Record(db, entry, ct);
++                return Results.NotFound();
++            }
++
++            var updated = await match.Where(b => b.Status == "active")
++                .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, "cancelled"), ct);
++            if (updated > 0)
++            {
++                entry.Outcome = "success";
++                await Record(db, entry, ct);
++            }
++            return Results.Ok(new { id, status = "cancelled" });
++        }
++        catch (Exception ex) when (ex is System.Data.Common.DbException or DbUpdateException)
++        {
++            return Results.InternalServerError();
++        }
++    }
++
++    private static Task<int> Record(BookingDb db, AuditEntry entry, CancellationToken ct)
++    {
++        db.Add(entry);
++        return db.SaveChangesAsync(ct);
++    }
++
++    private static async Task<IResult> ReadEntries(int id, BookingDb db, HttpContext http, CancellationToken ct)
++    {
++        var row = await db.Bookings.FindAsync([id], ct);
++        if (row != null && await db.IsAdminAsync(row.RoomId, http.Actor(), ct))
++        {
++            return Results.Ok(await db.AuditEntries.Where(e => e.BookingId == row.Id).OrderBy(e => e.Id).ToListAsync(ct));
++        }
++        return Results.NotFound();
++    }
++}
+diff --git a/tests/RoomBooking.Tests/CancelRequestTests.cs b/tests/RoomBooking.Tests/CancelRequestTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/CancelRequestTests.cs
+@@ -0,0 +1,44 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class CancelRequestTests
++{
++    private const string Cancel = "/bookings/1/cancel";
++    private const string History = "/bookings/1/audit";
++
++    [Fact]
++    public async Task RequestAllowsCancellation()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        using var response = await host.As("north-admin").PostAsync(Cancel, null);
++        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
++        await host.As().PostAsync(Cancel, null);
++        await host.WithDb(async db => Assert.Equal(1, await db.AuditEntries.CountAsync()));
++    }
++
++    [Fact]
++    public async Task RequestRestrictsHistory()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As().GetAsync(History)).StatusCode);
++    }
++
++    [Fact]
++    public async Task RequestRecordsDenial()
++    {
++        using var host = new BookingHost();
++        await Create(host.As());
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As("pat").PostAsync(Cancel, null)).StatusCode);
++        var audit = await host.As("north-admin").GetFromJsonAsync<JsonElement>(History);
++        Assert.Equal("denied", audit[0].GetProperty("outcome").GetString());
++        Assert.Equal("active", (await host.As().GetFromJsonAsync<Booking>("/bookings/1"))!.Status);
++    }
++}

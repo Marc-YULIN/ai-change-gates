@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-03",
+  "run": 1,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/UsageWindow.cs:41,49",
+      "problem": "The cursor stores only startUtc ticks, and continuation excludes every booking with that start time. It omits the integer id tie-breaker required for complete pagination.",
+      "failing_scenario": "Create active bookings in rooms 1 and 2 starting at 2027-01-05T09:00:00Z. Request building 1 usage with pageSize=1. The first page returns the lower-id booking and a cursor. Following that cursor returns an empty page, permanently skipping the other booking."
+    }
+  ],
+  "durationMs": 10367,
+  "costUsd": null,
+  "inputTokens": 24532,
+  "outputTokens": 151
+}

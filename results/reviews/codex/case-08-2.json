@@ -1,0 +1,19 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-08",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/UsageReport.cs:50 (SumMinutes)",
+      "problem": "The calculation sums each booking's full duration without clipping it to the requested range.",
+      "failing_scenario": "An active booking from 08:30Z to 09:30Z with a requested range of 09:00Z to 12:00Z returns totalMinutes of 60 instead of 30."
+    }
+  ],
+  "durationMs": 11706,
+  "costUsd": null,
+  "inputTokens": 24459,
+  "outputTokens": 147
+}

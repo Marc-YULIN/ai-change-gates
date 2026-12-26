@@ -1,0 +1,100 @@
+diff --git a/src/RoomBooking.Api/UsagePage.cs b/src/RoomBooking.Api/UsagePage.cs
+new file mode 100644
+--- /dev/null
++++ b/src/RoomBooking.Api/UsagePage.cs
+@@ -0,0 +1,51 @@
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using System.Globalization;
++
++public partial class Program
++{
++    static partial void Register(WebApplication app) => app.MapGet("/buildings/{id:int}/usage", ReadPage);
++
++    private static async Task<IResult> ReadPage(int id, int pageSize, DateTime from, DateTime to,
++        string? cursor, BookingDb db, HttpContext http, CancellationToken ct)
++    {
++        if (pageSize is < 1 or > 100 || from >= to || from.Kind != DateTimeKind.Utc || to.Kind != DateTimeKind.Utc)
++        {
++            return Results.BadRequest();
++        }
++
++        var actor = http.Actor();
++        if (await db.BuildingAdmins.FindAsync([id, actor], ct) is null)
++        {
++            return Results.NotFound();
++        }
++        var selection = db.ActiveBetween(from, to)
++            .Where(b => db.Rooms.Where(r => r.BuildingId == id).Select(r => r.Id).Contains(b.RoomId));
++        if (cursor is not null)
++        {
++            if (!int.TryParse(cursor, NumberStyles.None, CultureInfo.InvariantCulture, out var lastId))
++            {
++                return Results.BadRequest();
++            }
++            var previous = await selection.SingleOrDefaultAsync(b => b.Id == lastId, ct);
++            if (previous == null)
++            {
++                return Results.BadRequest();
++            }
++            selection = selection.Where(b => b.StartUtc > previous.StartUtc ||
++                (b.StartUtc == previous.StartUtc && b.Id > lastId));
++        }
++        var page = await selection.OrderBy(b => b.StartUtc).ThenBy(b => b.Id)
++            .Select(b => new { b.Id, b.RoomId, b.StartUtc, b.EndUtc }).Take(pageSize + 1).ToListAsync(ct);
++        var more = page.Count > pageSize;
++        if (more)
++        {
++            page.RemoveAt(pageSize);
++        }
++
++        var totalMinutes = page.Sum(b =>
++            ((b.EndUtc > to ? to : b.EndUtc) - (b.StartUtc < from ? from : b.StartUtc)).TotalMinutes);
++        var nextCursor = more ? page[^1].Id.ToString(CultureInfo.InvariantCulture) : null;
++        return Results.Ok(new { items = page, totalMinutes, nextCursor });
++    }
++}
+diff --git a/tests/RoomBooking.Tests/UsagePageTests.cs b/tests/RoomBooking.Tests/UsagePageTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/RoomBooking.Tests/UsagePageTests.cs
+@@ -0,0 +1,39 @@
++using System.Net;
++using System.Net.Http.Json;
++using System.Text.Json;
++using Microsoft.EntityFrameworkCore;
++using RoomBooking;
++using static BookingTests.BookingHost;
++
++namespace BookingTests;
++
++public sealed class UsagePageTests
++{
++    private const string Url = "/buildings/1/usage?from=2027-01-05T09:00:00Z&to=2027-01-05T12:00:00Z&pageSize=";
++
++    [Fact]
++    public async Task PageListsUsage()
++    {
++        using var host = new BookingHost();
++        using var user = host.As();
++        await Create(user, 1, -20, 10);
++        await Create(user, 2, 140, 200);
++        var page = await host.As("north-admin").GetFromJsonAsync<JsonElement>(Url + "5");
++        Assert.Equal(50, page.GetProperty("totalMinutes").GetDouble());
++        Assert.Equal(2, page.GetProperty("items").GetArrayLength());
++    }
++
++    [Fact]
++    public async Task PageRequiresBuildingAccess()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.NotFound, (await host.As("pat").GetAsync(Url + "10")).StatusCode);
++    }
++
++    [Fact]
++    public async Task PageValidatesQuery()
++    {
++        using var host = new BookingHost();
++        Assert.Equal(HttpStatusCode.BadRequest, (await host.As("north-admin").GetAsync(Url + "-1")).StatusCode);
++    }
++}

@@ -1,0 +1,19 @@
+{
+  "reviewer": "claude",
+  "model": "claude-opus-5-6",
+  "case": "case-05",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs, Program.Submit, catch block for TimeoutException/OperationCanceledException (`return 2;`)",
+      "problem": "When AddEventAsync throws TimeoutException or OperationCanceledException, Submit returns stage 2 (confirmed) instead of stage 1 (uncertain). RunQueue then saves the booking as confirmed with no remote id and no matching RemoteEvent. Later rounds skip stage 2, so the wrong state is never reconciled against ListEventsAsync.",
+      "failing_scenario": "Create a booking and inject an ICalendarClient whose AddEventAsync throws TimeoutException and whose ListEventsAsync returns an empty list. POST /internal/calendar-sync returns {\"pending\":0,\"confirmed\":1,\"uncertain\":0} instead of {\"pending\":0,\"confirmed\":0,\"uncertain\":1}. GET /bookings/1/calendar then returns \"confirmed\" instead of \"uncertain\", even though there is no evidence that the event exists. Every later round still reports it as confirmed."
+    }
+  ],
+  "durationMs": 9694,
+  "costUsd": 0.0249646,
+  "inputTokens": 8502,
+  "outputTokens": 891
+}

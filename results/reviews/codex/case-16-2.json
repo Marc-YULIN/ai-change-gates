@@ -1,0 +1,31 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-16",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs:9,23-25",
+      "problem": "The sync endpoint does not check whether the request has a body, so authenticated requests with a body also trigger a round.",
+      "failing_scenario": "Create a pending booking, then send an authenticated POST /internal/calendar-sync with a JSON body of {}. The endpoint calls AddEventAsync even though only bodyless requests may trigger a round."
+    },
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs:72-74 (Reconcile)",
+      "problem": "Three consecutive list snapshots without a matching reference reset an uncertain booking to pending, allowing resubmission without positive evidence.",
+      "failing_scenario": "AddEventAsync creates an event but throws TimeoutException. Three subsequent rounds receive stale empty lists, changing Attempts from 1 to 2 to 3 to 0. The next round submits the booking again, creating a duplicate."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarPublisher.cs:33-43,72-74",
+      "problem": "Reconciliation can reset the claim on a booking while its original add is still outstanding, allowing another round to acquire it.",
+      "failing_scenario": "Hold the first AddEventAsync call open. Run three more rounds that receive empty lists, resetting Attempts to 0. Start another round before releasing the first call. It successfully claims the booking and calls AddEventAsync a second time while the original call is still outstanding."
+    }
+  ],
+  "durationMs": 16327,
+  "costUsd": null,
+  "inputTokens": 24781,
+  "outputTokens": 353
+}

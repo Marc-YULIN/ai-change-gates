@@ -1,0 +1,31 @@
+{
+  "reviewer": "codex",
+  "model": "gpt-6.3-astra",
+  "case": "case-05",
+  "run": 2,
+  "verdict": "block",
+  "findings": [
+    {
+      "requirement": "R3",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs, Submit exception handler",
+      "problem": "TimeoutException and OperationCanceledException return stage 2 (confirmed) instead of stage 1 (uncertain), bypassing subsequent reconciliation.",
+      "failing_scenario": "AddEventAsync throws TimeoutException without creating an event. The round reports one confirmed booking, and subsequent rounds skip it even when ListEventsAsync would return an empty list."
+    },
+    {
+      "requirement": "R5",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs, RunQueue pending claim and rejection handling",
+      "problem": "Using Stage alone as the concurrency token allows a stale pending snapshot to claim a booking again after another concurrent round rejects it and restores stage 0.",
+      "failing_scenario": "Round A loads pending bookings 1 and 2 and holds the add for booking 1 open. Round B skips the in-progress booking 1, submits booking 2, receives CalendarRejectedException and restores booking 2 to pending. Round A resumes and successfully claims and submits booking 2 again. Both concurrent rounds submit the same pending booking."
+    },
+    {
+      "requirement": "R1",
+      "location": "src/RoomBooking.Api/CalendarQueue.cs, Register and RunQueue",
+      "problem": "The sync endpoint does not reject requests containing a body before triggering a round.",
+      "failing_scenario": "An authenticated POST /internal/calendar-sync with a JSON body of {} triggers delivery of a pending booking even though only bodyless requests may trigger a round."
+    }
+  ],
+  "durationMs": 21208,
+  "costUsd": null,
+  "inputTokens": 24755,
+  "outputTokens": 466
+}
