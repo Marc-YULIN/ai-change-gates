@@ -21,7 +21,7 @@ public sealed record Check(string Id, Gate Build, Gate Tests, Gate Acceptance);
 
 internal static partial class Program
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
 
     private static T Read<T>(string path) => JsonSerializer.Deserialize<T>(File.ReadAllText(path), Json)
         ?? throw new InvalidDataException(path);
@@ -29,7 +29,7 @@ internal static partial class Program
     private static void Write<T>(string path, T value)
     {
         Directory.CreateDirectory("results");
-        File.WriteAllText(path, JsonSerializer.Serialize(value, Json) + Environment.NewLine);
+        File.WriteAllText(path, JsonSerializer.Serialize(value, Json) + "\n");
     }
 
     private static Candidate LoadCase(string id)

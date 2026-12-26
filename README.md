@@ -14,6 +14,8 @@ An AI writes a change and its own tests. Everything is green, and the change is 
 | Review by another vendor's model (Claude) | **12** | 0 | 0 |
 | Review by the same model that wrote the changes (Codex) | **12** | **3** | 2 |
 
+Counts are per change. Claude reviewed each change three times and Codex twice, with a third Codex run still incomplete. No reviewer changed its verdict on any change between runs. [Per-run numbers](results/summary.md)
+
 ## Findings
 
 1. **The author's own tests prove little.** Every planted change was required to pass them, so their zero is by design. It shows how a wrong change can look finished.
